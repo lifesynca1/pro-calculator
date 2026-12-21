@@ -1,0 +1,33 @@
+name: Refresh official exchange rates
+
+# Collects official rates from central banks (State Bank of Pakistan, ECB, Bank of Canada) and publishes them as
+# official-rates.json on the "data" branch. The website and apps read that file. It does NOT rebuild the apps or the website.
+on:
+  schedule:
+    - cron: '25 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PDF tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Self-test the parsers
+        run: python3 scripts/fetch-official-rates.py --selftest
+      - name: Fetch official rates
+        run: python3 scripts/fetch-official-rates.py out/official-rates.json
+      - name: Publish to the data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir pub && cp out/official-rates.json pub/
+          cd pub
+          git init -q && git checkout -q -b data
+          git add official-rates.json
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Update official rates"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
