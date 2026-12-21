@@ -1,0 +1,8 @@
+{
+  "appId": "com.lifesync.procalculator",
+  "appName": "Pro Calculator",
+  "webDir": "web",
+  "server": {
+    "androidScheme": "https"
+  }
+}

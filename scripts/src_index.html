@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pro Calculator</title>
+<meta name="claude:search" content="A professional calculator app with standard and scientific modes, programmer mode (hex, binary, bit toggles, word size), a unit and currency converter, finance and date tools, history and memory. The Scan tab reads a photo of a math problem fully offline in the browser (no AI server needed) and solves it step by step, similar to Google and Microsoft calculators.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Pro Calculator: scientific, programmer, unit and currency converter, finance tools, and a scanner that solves printed questions step by step. Free for Android, Windows and the web.">
+<meta name="theme-color" content="#2f6bff">
+<meta property="og:title" content="Pro Calculator"><meta property="og:description" content="Scientific calculator, converters, finance tools and a scan-and-solve camera. Install on Android, Windows or use it online.">
+<meta property="og:type" content="website"><meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="icons/logo.svg"><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{--bg:#eef0f5;--card:#fff;--tx:#12151b;--mut:#6b7482;--key:#fff;--keyb:#e3e6ee;--fn:#f2f4f9;--bd:#e2e5ed;--red:#e5484d;--sh:0 1px 2px rgba(20,30,60,.07),0 6px 18px rgba(20,30,60,.07);--acc:#2f6bff;--acc2:#5d8dff;--accrgb:47,107,255;--onacc:#fff;--op:color-mix(in srgb,var(--acc) 13%,var(--card));--opt:color-mix(in srgb,var(--acc) 82%,var(--tx));box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-mode="light"]){--bg:#0b0d12;--card:#151921;--tx:#eef1f7;--mut:#8f98a8;--key:#1d222c;--keyb:#262c38;--fn:#181c25;--bd:#252b37;--red:#ff6b70;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.35);color-scheme:dark}}
+:root[data-mode="dark"]{--bg:#0b0d12;--card:#151921;--tx:#eef1f7;--mut:#8f98a8;--key:#1d222c;--keyb:#262c38;--fn:#181c25;--bd:#252b37;--red:#ff6b70;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 20px rgba(0,0,0,.35);color-scheme:dark}
+:root[data-accent="emerald"]{--acc:#0fa56b;--acc2:#3dcf94;--accrgb:15,165,107}
+:root[data-accent="violet"]{--acc:#7a4dff;--acc2:#a28bff;--accrgb:122,77,255}
+:root[data-accent="sunset"]{--acc:#f26b1d;--acc2:#ffa24d;--accrgb:242,107,29}
+:root[data-accent="rose"]{--acc:#e8386b;--acc2:#ff7d9d;--accrgb:232,56,107}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;max-width:560px;width:100%;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.2px}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:var(--onacc);font-size:15px;font-weight:700;box-shadow:0 4px 10px rgba(var(--accrgb),.35)}
+.hb{display:flex;gap:6px}
+.ib{width:38px;height:38px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);display:grid;place-items:center;padding:0;box-shadow:var(--sh)}
+.ib svg{width:19px;height:19px}
+main{flex:1;overflow-y:auto;padding:6px 14px 14px;max-width:560px;width:100%;margin:0 auto}
+.tabs{display:flex;background:var(--card);border-top:1px solid var(--bd);padding:4px 6px}
+.tabs button{flex:1;padding:7px 0 6px;border:0;background:none;color:var(--mut);font-size:11px;font-weight:600;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs button.on{color:var(--acc)}.tabs button.on svg{stroke-width:2.2}
+.pane{display:none}.pane.on{display:block;animation:fi .18s ease}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.disp{background:linear-gradient(160deg,var(--card),var(--fn));border-radius:22px;padding:14px 20px;text-align:right;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;border:1px solid var(--bd);box-shadow:var(--sh)}
+.ex{color:var(--mut);font-size:19px;word-break:break-all;min-height:26px;font-variant-numeric:tabular-nums}
+.rs{font-size:48px;font-weight:500;word-break:break-all;line-height:1.12;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:4px;margin:10px 0;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);border-radius:10px;padding:8px 2px;font-size:13px;font-weight:600}
+.seg button.on{background:var(--acc);color:var(--onacc);box-shadow:0 2px 8px rgba(var(--accrgb),.35)}
+.mem{display:flex;gap:6px;margin:0 0 8px}
+.mem button{flex:1;border:0;background:none;color:var(--opt);font-size:13px;font-weight:700;padding:6px 0;border-radius:8px}
+.mem button:active{background:var(--op)}
+.grid{display:grid;gap:8px;margin-bottom:8px}
+.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.grid button{border:1px solid var(--keyb);border-radius:18px;background:var(--key);color:var(--tx);font-size:22px;font-weight:500;padding:0;height:58px;box-shadow:0 1px 0 var(--keyb);transition:transform .06s,filter .06s}
+.grid button:active,.bits button:active,.btn:active{transform:scale(.95);filter:brightness(.93)}
+.grid .o{background:var(--op);color:var(--opt);border-color:transparent;box-shadow:none}
+.grid .c{color:var(--red)}
+.grid .e{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--onacc);border-color:transparent;box-shadow:0 6px 14px rgba(var(--accrgb),.38)}
+.grid .s{font-size:15px;height:44px;border-radius:14px;background:var(--fn);font-weight:600}
+.grid button:disabled{opacity:.28}
+#sci{display:none}#sci.on{display:grid}
+.hist{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:6px 14px;margin-bottom:8px;display:none;text-align:right;max-height:200px;overflow:auto}
+.hist.on{display:block}
+.hist div{padding:9px 0;border-bottom:1px solid var(--bd);cursor:pointer;font-size:16px}
+.hist small{color:var(--mut);display:block;font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+h2{font-size:12px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.9px;color:var(--mut);font-weight:700}
+input,select,textarea{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--bd);background:var(--fn);color:var(--tx);font-size:16px;margin-bottom:8px;font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(var(--accrgb),.18)}
+textarea{font-family:ui-monospace,Menlo,monospace;min-height:92px;font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.big{font-size:26px;font-weight:700;color:var(--acc);word-break:break-all;letter-spacing:-.4px}
+.btn{width:100%;padding:14px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--onacc);font-size:16px;font-weight:600;margin-bottom:8px;box-shadow:0 6px 14px rgba(var(--accrgb),.3);transition:transform .06s}
+.btn.alt{background:var(--fn);color:var(--tx);box-shadow:none;border:1px solid var(--bd)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;margin:4px 0;word-break:break-all;white-space:pre-wrap;line-height:1.55}
+.drop{border:2px dashed var(--bd);border-radius:16px;min-height:120px;display:grid;place-items:center;color:var(--mut);font-size:13px;margin-bottom:10px;overflow:hidden;text-align:center;padding:10px}
+#pv{width:100%;max-height:230px;object-fit:contain;display:none}
+ol{padding-inline-start:22px;line-height:1.75;margin:8px 0}
+.mut{color:var(--mut);font-size:13px;line-height:1.5}
+.bits{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin:8px 0}
+.bits button{border:0;border-radius:6px;background:var(--fn);color:var(--mut);height:28px;font-size:12px;padding:0;border:1px solid var(--bd)}
+.bits button.b1{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.sw{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.sw input{width:auto;margin:0}
+.pal{position:absolute;right:14px;top:56px;z-index:20;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:none;width:250px}
+.pal.on{display:block}
+.pal h2{margin-bottom:8px}
+.sws{display:flex;gap:10px;margin-bottom:14px}
+.sws button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.sws button.on{border-color:var(--tx)}
+.pal .seg{margin:0}
+header{position:relative}
+.cpy{border:1px solid var(--bd);background:var(--fn);color:var(--mut);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;margin-top:8px}
+.cpy.ok{color:var(--acc);border-color:var(--acc)}
+label.btn{display:block;text-align:center;cursor:pointer;margin-bottom:8px;user-select:none}
+.fi{position:absolute;width:1px;height:1px;padding:0;margin:0;border:0;opacity:0;overflow:hidden;pointer-events:none}
+.dcp{position:absolute;left:12px;bottom:10px;margin:0}
+.disp{position:relative}
+.caret{display:inline-block;width:2px;height:1.05em;background:var(--acc);vertical-align:-3px;margin:0 -1px;animation:bl 1s steps(2,start) infinite;pointer-events:none}
+@keyframes bl{to{visibility:hidden}}
+.ex{font-size:22px;line-height:1.4;cursor:text}.ex span{padding:0 1px}
+.disp{padding-top:50px;min-height:146px}
+.dtools{position:absolute;left:12px;top:10px;display:flex;gap:6px}
+.dtools .cpy{margin:0;padding:6px 11px}
+.big.bad{color:var(--red)}
+.hist .tm{color:var(--mut);font-size:12px;margin-top:2px}
+.clr{display:flex;align-items:center;gap:8px;justify-content:center;width:100%;border:0;background:none;color:var(--red);font-weight:600;font-size:14px;padding:12px 0 8px}
+.clr svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px;max-width:88%;text-align:center;display:none;z-index:50}
+.ib.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+
+.memind{position:absolute;right:16px;top:14px;font-size:12px;font-weight:700;color:var(--acc)}
+.rr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd)}
+.rr b{width:40px;font-size:14px}.rr .nm{flex:1;min-width:0;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr .val{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.rr .ib{width:32px;height:32px;border-radius:10px;box-shadow:none;flex:none}.rr .ib svg{width:16px;height:16px}
+.rr input{width:96px;margin:0;padding:7px 8px;flex:none}
+.edtag{font-size:10px;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:1px 5px}
+.lc,.rc{min-width:0}
+html.rot body{position:fixed;top:0;transform-origin:0 0;transform:rotate(90deg)}
+
+:root[data-accent="navy"]{--acc:#1c3f94;--acc2:#3b66c9;--accrgb:28,63,148}
+:root[data-accent="forest"]{--acc:#0b6b3a;--acc2:#1f9a5a;--accrgb:11,107,58}
+:root[data-accent="red"]{--acc:#e0262d;--acc2:#ff5a4f;--accrgb:224,38,45}
+:root[data-accent="black"]{--acc:#16181d;--acc2:#3a3f4a;--accrgb:22,24,29}
+@media (prefers-color-scheme:dark){:root:not([data-mode="light"])[data-accent="navy"]{--acc:#4a74e0;--acc2:#7a9cf0;--accrgb:74,116,224}
+:root:not([data-mode="light"])[data-accent="forest"]{--acc:#1fae63;--acc2:#4fd68e;--accrgb:31,174,99}
+:root:not([data-mode="light"])[data-accent="black"]{--acc:#f1f3f7;--acc2:#c9ced8;--accrgb:241,243,247;--onacc:#0b0d12}}
+:root[data-mode="dark"][data-accent="navy"]{--acc:#4a74e0;--acc2:#7a9cf0;--accrgb:74,116,224}
+:root[data-mode="dark"][data-accent="forest"]{--acc:#1fae63;--acc2:#4fd68e;--accrgb:31,174,99}
+:root[data-mode="dark"][data-accent="black"]{--acc:#f1f3f7;--acc2:#c9ced8;--accrgb:241,243,247;--onacc:#0b0d12}
+.sws{flex-wrap:wrap}.pal{width:276px}
+.rc{display:flex;flex-direction:column}.mem{order:-1}
+/* landscape layout (inspired by pro scientific calculators) */
+html.land body{display:grid;grid-template-columns:minmax(0,1fr) 52px;grid-template-rows:auto minmax(0,1fr)}
+html.land header{grid-column:1;grid-row:1;max-width:none;padding:3px 14px 0}
+html.land .brand{font-size:0}
+html.land main{grid-column:1;grid-row:2;max-width:none;padding:4px 12px 8px}
+html.land .tabs{grid-column:2;grid-row:1/3;flex-direction:column;justify-content:center;gap:4px;border-top:0;border-left:1px solid var(--bd);padding:6px 4px}
+html.land .tabs button{font-size:0;padding:10px 0;gap:0}
+html.land .pal{top:46px}
+html.land .lc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-bottom:8px;align-items:stretch}
+html.land .lc>.hist{grid-column:1/-1;max-height:110px;margin:0}
+html.land .lc .seg{flex-direction:column;margin:0;padding:3px;gap:3px;justify-content:center}
+html.land .lc .seg button{padding:7px 10px;font-size:12px}html.land #bsci{display:none}
+html.land .disp{min-height:0;padding:8px 14px;border-radius:16px}
+html.land .ex{font-size:15px;min-height:26px}html.land .rs{font-size:34px}
+html.land .dtools{top:6px;left:8px}html.land .dtools .cpy{padding:3px 9px;font-size:12px}
+html.land .memind{left:150px;right:auto;top:11px}
+html.land .rc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:6px 12px}
+html.land .mem{grid-column:2;grid-row:1;order:0;margin:0;gap:6px}
+html.land #sci{display:grid;grid-column:1;grid-row:1/3;margin:0;gap:6px;grid-auto-rows:1fr}
+html.land #keys{grid-column:2;grid-row:2;margin:0;gap:6px;grid-auto-rows:36px}
+html.land .grid button{border-radius:999px;height:100%;font-size:17px}
+html.land .grid .s{font-size:14px;height:100%}
+html.land .ib{width:32px;height:32px;border-radius:10px}html.land .ib svg{width:17px;height:17px}html.land .logo{width:28px;height:28px}
+html.land .rc{gap:5px 12px}html.land #sci,html.land #keys{gap:5px}html.land #keys{grid-auto-rows:32px}html.land main{padding:2px 12px 4px}html.land .lc{margin-bottom:6px}html.land .disp{padding:5px 14px}html.land .rs{font-size:30px}html.land .ex{min-height:24px}
+html.land .mem button{background:var(--fn);border:1px solid var(--keyb);border-radius:999px;height:30px;padding:0;color:var(--mut);font-size:13px}
+
+.ib{width:36px;height:36px}.hb{gap:5px}
+@media (max-width:370px){.brand{font-size:0}}
+.sheet{position:fixed;inset:0;background:rgba(5,8,15,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.sheet.on{display:flex;animation:fi .18s ease}
+.about{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:26px;max-width:420px;width:100%;max-height:100%;overflow:auto;padding:26px 22px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35);text-align:center}
+.about .x{position:absolute;right:12px;top:12px;width:34px;height:34px;box-shadow:none}
+.hero{width:64px;height:64px;border-radius:20px;margin:0 auto 12px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:var(--onacc);font-size:30px;font-weight:700;box-shadow:0 10px 24px rgba(var(--accrgb),.4)}
+.about h3{margin:0;font-size:22px;letter-spacing:-.4px}
+.ver{display:inline-block;margin:8px 0 12px;padding:3px 11px;border-radius:999px;background:var(--fn);border:1px solid var(--bd);color:var(--mut);font-size:12px;font-weight:600}
+.about p{margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.6}
+.chips{margin:4px 0 14px}
+.chip{display:inline-block;padding:6px 11px;border-radius:999px;background:var(--op);color:var(--opt);font-size:12px;font-weight:600;margin:3px}
+.mailbox{background:var(--fn);border:1px solid var(--bd);border-radius:18px;padding:16px;text-align:center}
+.mailbox .mi{width:40px;height:40px;border-radius:12px;background:var(--op);color:var(--opt);display:grid;place-items:center;margin:0 auto 8px}
+.mailbox b{display:block;font-size:15px;margin-bottom:2px}
+.mailbox .em{display:block;color:var(--acc);font-weight:700;font-size:15px;word-break:break-all;margin:6px 0 12px;user-select:all}
+.mailbox .row{gap:8px}.mailbox .btn{margin:0;padding:12px 6px;font-size:14px;text-decoration:none}
+.foot{margin-top:14px;font-size:12px;color:var(--mut)}
+
+@media (pointer:coarse){#bpin{display:none}}
+.dlc{background:var(--fn);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:10px;text-align:left}
+.dlc.rec{border-color:var(--acc);box-shadow:0 0 0 3px rgba(var(--accrgb),.14)}
+.dlc .t{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dlc .t .mi{width:38px;height:38px;border-radius:12px;background:var(--op);color:var(--opt);display:grid;place-items:center;flex:none}
+.dlc .t b{display:block;font-size:15px}.dlc .t span.s{font-size:12px;color:var(--mut)}
+.badge{margin-left:auto;font-size:11px;font-weight:700;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:2px 9px;flex:none}
+.dlc .row .btn{margin:0;padding:12px 6px;font-size:14px;text-decoration:none}
+.dlc .btn.dis{opacity:.45;pointer-events:none}
+.dlh{font-size:12px;text-transform:uppercase;letter-spacing:.9px;color:var(--mut);font-weight:700;margin:14px 0 8px;text-align:left}
+.dln{font-size:12.5px;color:var(--mut);line-height:1.55;margin:8px 0 0;text-align:left}
+img.logo{background:none;box-shadow:0 4px 10px rgba(20,48,154,.35);border-radius:9px;object-fit:cover;display:block}img.hero{background:none;box-shadow:0 12px 26px rgba(20,48,154,.4);border-radius:20px;display:block;object-fit:cover}
+.alinks{margin:2px 0 14px}.alinks .btn{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 8px;text-decoration:none;font-size:14.5px;padding:12px}
+.alinks svg{width:19px;height:19px}
+#brot{display:none}
+#brot{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#brot[data-state=sensor]::after,#brot[data-state=locked]::after{content:'A';position:absolute;right:-4px;bottom:-4px;width:16px;height:16px;border-radius:50%;background:var(--tx);color:var(--card);font-size:9px;font-weight:800;display:grid;place-items:center;border:2px solid var(--card)}
+
+/* ---- fill the available height (desktop windows, pinned window, tall phones) ---- */
+main{display:flex;flex-direction:column}
+.pane.on{flex:0 0 auto}
+#p-calc.on{display:flex;flex-direction:column;flex:1 0 auto}
+#p-calc .lc{flex:none}
+.rc{flex:1 1 auto;min-height:0}.mem,#sci{flex:none}
+#keys{flex:1 1 auto;grid-auto-rows:minmax(40px,1fr);max-height:362px;margin-bottom:0}
+#keys button{height:100%;min-height:40px}
+@media (max-height:780px){.disp{min-height:112px;padding-top:44px}.rs{font-size:40px}.seg{margin:6px 0}}
+html.land header,html.land main{max-width:1000px}
+html.land .rc{flex:1 1 auto;max-height:361px}
+html.land #keys{grid-auto-rows:minmax(30px,1fr);max-height:none;margin:0}
+html.land #sci{grid-auto-rows:minmax(30px,1fr)}
+html.land #p-prog.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}
+html.land #p-prog>*{grid-column:1}
+html.land #p-prog>#pk{grid-column:2;grid-row:1/span 6;grid-auto-rows:46px}
+html.land #p-prog .disp{padding-top:14px;min-height:96px}
+html.land #p-conv.on,html.land #p-tools.on,html.land #p-scan.on{max-width:760px;margin:0 auto;width:100%}
+html.land #p-calc.on{flex:1 1 auto;min-height:0}
+@media (min-height:620px){html.land .rs{font-size:44px}html.land .ex{font-size:18px}html.land .disp{min-height:112px;padding-top:44px}html.land .rc{max-height:466px}}
+html.land #keys button{min-height:26px}
+/* balanced vertical space on tall desktop windows */
+html.land #p-calc.on{justify-content:center}
+html.land #p-prog.on{flex:1 1 auto;align-content:center}
+html.land #p-prog>*{align-self:start}
+html.land #p-prog>#pk{align-self:stretch;grid-auto-rows:minmax(40px,1fr);max-height:520px}
+/* small windows (pinned popup): simple calculator must fit without scrolling */
+@media (max-height:700px){.disp{min-height:96px;padding-top:40px}.rs{font-size:36px}.ex{font-size:18px;min-height:22px}.seg{margin:4px 0}.seg button{padding:6px 2px}.mem{margin-bottom:2px}.mem button{padding:3px 0}.grid{gap:6px}header{padding-top:6px;padding-bottom:2px}main{padding-top:2px}.tabs button{padding:5px 0 4px}}
+@media (max-height:600px){.tabs button{font-size:0;gap:0;padding:8px 0}.disp{min-height:84px}#keys{grid-auto-rows:minmax(34px,1fr)}#keys button{min-height:34px}.logo{width:26px;height:26px}.ib{width:32px;height:32px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img class="logo" alt="Pro Calculator" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDMwOWEiLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzI3NTdlNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzQ3YTNmZiIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ2wiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjI2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImFtIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZjMTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmY3YTFhIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSJ1cmwoI2JnKSIvPjxwYXRoIGQ9Ik0wIDExNiBRMCAwIDExNiAwIEgzOTYgUTUxMiAwIDUxMiAxMTYgVjIwMCBRMjU2IDI2MiAwIDIwMFoiIGZpbGw9InVybCgjZ2wpIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMC4wIDAuMCkgc2NhbGUoMS4wKSI+CiA8ZyBmaWxsPSIjMGIxZjc4IiBvcGFjaXR5PSIuMjgiPjxyZWN0IHg9Ijk2IiB5PSIyMjgiIHdpZHRoPSIxNTIiIGhlaWdodD0iOTIiIHJ4PSIyOCIvPjxyZWN0IHg9IjI2NCIgeT0iMjI4IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiLz48cmVjdCB4PSI5NiIgeT0iMzM2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiLz48L2c+CiA8cmVjdCB4PSI5NiIgeT0iODgiIHdpZHRoPSIzMjAiIGhlaWdodD0iMTA0IiByeD0iMzAiIGZpbGw9IiNmZmYiLz4KIDxyZWN0IHg9IjEyNCIgeT0iMTQwIiB3aWR0aD0iOTIiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjMjc1N2U2IiBvcGFjaXR5PSIuMjIiLz4KIDxyZWN0IHg9IjEyNCIgeT0iMTE4IiB3aWR0aD0iNTgiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjMjc1N2U2IiBvcGFjaXR5PSIuMjIiLz4KIDxyZWN0IHg9IjMzNiIgeT0iMTEyIiB3aWR0aD0iNDgiIGhlaWdodD0iNTYiIHJ4PSIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTYzMzlmIiBzdHJva2Utd2lkdGg9IjEzIi8+CiA8cmVjdCB4PSI5NiIgeT0iMjIyIiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii41NSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiA8cmVjdCB4PSIyNjQiIHk9IjIyMiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii4yIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMyIvPgogPHJlY3QgeD0iOTYiIHk9IjMzMCIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii4yIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMyIvPgogPHJlY3QgeD0iMjY0IiB5PSIzMzYiIHdpZHRoPSIxNTIiIGhlaWdodD0iOTIiIHJ4PSIyOCIgZmlsbD0iI2MyNGEwMCIgb3BhY2l0eT0iLjM1Ii8+CiA8cmVjdCB4PSIyNjQiIHk9IjMzMCIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSJ1cmwoI2FtKSIvPgogPGcgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGQ9Ik0xNzIgMjQ0VjI5Mk0xNDggMjY4SDE5NiIvPjxwYXRoIGQ9Ik0zMTYgMjY4SDM2NCIvPjxwYXRoIGQ9Ik0xNTIgMzU0TDE5MiAzOTRNMTkyIDM1NEwxNTIgMzk0Ii8+PHBhdGggZD0iTTMxNiAzNjJIMzY0TTMxNiAzOTBIMzY0Ii8+PC9nPgo8L2c+PC9zdmc+">Pro Calculator</div>
+<div class="hb"><button class="ib" id="bdl" aria-label="Download app" title="Download app"></button><button class="ib" id="babt" aria-label="About"></button><button class="ib" id="brot" aria-label="Screen layout"></button><button class="ib" id="bpin" aria-label="Pin calculator"></button><button class="ib" id="bsnd" aria-label="Sound"></button><button class="ib" id="bth" aria-label="Colors"></button></div>
+<div class="pal" id="pal"><h2>Color theme</h2><div class="sws" id="sws"></div><h2>Mode</h2><div class="seg" id="mseg"><button data-md="auto">Auto</button><button data-md="light">Light</button><button data-md="dark">Dark</button></div></div></header>
+<main>
+<section class="pane on" id="p-calc"><div class="lc">
+ <div class="seg"><button id="bsci">Scientific</button><button id="bang" title="Angle unit for sin, cos, tan: degrees or radians">DEG</button><button id="bhist">History</button></div>
+ <div class="disp"><div class="dtools"><button class="cpy" id="dcopy">Copy</button><button class="cpy" id="cleft" aria-label="Cursor left">◀</button><button class="cpy" id="cright" aria-label="Cursor right">▶</button></div><span class="memind" id="memind"></span><div class="ex" id="ex"></div><div class="rs" id="rs">0</div></div>
+ <div class="hist" id="hist"></div>
+ </div><div class="rc"><div class="mem"><button data-m="MC">MC</button><button data-m="MR">MR</button><button data-m="M+">M+</button><button data-m="M-">M−</button><button data-m="MS">MS</button></div><div class="grid g4" id="sci"></div>
+ <div class="grid g4" id="keys"></div></div>
+</section>
+
+<section class="pane" id="p-prog">
+ <div class="disp"><div class="ex" id="pex"></div><div class="rs" id="prs">0</div></div>
+ <div class="row" style="margin-top:8px"><select id="ws"><option value="64">QWORD (64-bit)</option><option value="32">DWORD (32-bit)</option><option value="16">WORD (16-bit)</option><option value="8">BYTE (8-bit)</option></select></div>
+ <div class="seg" id="bases"></div>
+ <div class="bits" id="bg"></div>
+ <div class="card mono" id="pall"></div>
+ <div class="grid g4" id="pk"></div>
+</section>
+
+<section class="pane" id="p-conv">
+ <div class="card"><h2>Converter</h2>
+  <select id="cat"></select>
+  <div class="row"><input id="cv" type="number" inputmode="decimal" value="1"><select id="cf"></select></div>
+  <button class="btn alt" id="swap" style="padding:8px;margin-bottom:8px">⇅ Swap</button>
+  <div class="row"><input id="cr" type="number" inputmode="decimal"><select id="ct"></select></div>
+  <div class="mut" id="cnote"></div><button class="cpy" id="ccopy">Copy result</button>
+ </div>
+ <div class="card" id="rates" style="display:none"><h2>Market rates (per 1 USD)</h2><div class="mut" id="rstat" style="margin-bottom:8px"></div><div class="sw"><input type="checkbox" id="rauto" checked><label for="rauto">Auto-update when online</label></div><div class="row"><button class="btn alt" id="rnow" style="padding:10px">Update now</button><button class="btn alt" id="rreset" style="padding:10px">Reset my edits</button></div><div class="mut" id="rhint" style="margin-bottom:6px"></div><div id="rgrid"></div></div>
+</section>
+
+<section class="pane" id="p-tools">
+ <div class="card"><h2>Date difference</h2><div class="row"><input type="date" id="d1"><input type="date" id="d2"></div><div class="mono" id="dr"></div></div>
+ <div class="card"><h2>Add / subtract days</h2><div class="row"><input type="date" id="a1"><input type="number" id="a2" value="30" placeholder="days (− to subtract)"></div><div class="mono" id="ar"></div></div>
+ <div class="card"><h2>Age</h2><input type="date" id="ag"><div class="mono" id="agr"></div></div>
+ <div class="card"><h2>Percentage</h2><div class="row"><input id="pa" type="number" inputmode="decimal" placeholder="A"><input id="pb" type="number" inputmode="decimal" placeholder="B"></div><div class="mono" id="pr"></div></div>
+ <div class="card"><h2>Discount &amp; tax</h2><div class="row"><input id="xp" type="number" inputmode="decimal" placeholder="Price"><input id="xd" type="number" inputmode="decimal" placeholder="Discount %"><input id="xt" type="number" inputmode="decimal" placeholder="Tax %"></div><div class="mono" id="xr"></div></div>
+ <div class="card"><h2>Loan / EMI</h2><div class="row"><input id="lp" type="number" inputmode="decimal" placeholder="Amount"><input id="lr" type="number" inputmode="decimal" placeholder="Rate % / yr"><input id="ly" type="number" inputmode="decimal" placeholder="Years"></div><div class="mono" id="lres"></div></div>
+ <div class="card"><h2>BMI</h2><div class="row"><input id="bh" type="number" inputmode="decimal" placeholder="Height (cm)"><input id="bw" type="number" inputmode="decimal" placeholder="Weight (kg)"></div><div class="mono" id="bres"></div></div>
+ <div class="card"><h2>Tip split</h2><div class="row"><input id="tb" type="number" inputmode="decimal" placeholder="Bill"><input id="tp" type="number" inputmode="decimal" placeholder="Tip %"><input id="tn" type="number" inputmode="decimal" placeholder="People"></div><div class="mono" id="tres"></div></div>
+</section>
+
+<section class="pane" id="p-scan">
+ <div class="card">
+  <h2>Scan &amp; solve</h2>
+  <div class="mut" style="margin-bottom:10px">Take a photo of a printed math problem or numbers. It is read and solved on your device, with no AI server. You can fix the detected text before solving, or just type a question below.</div>
+  <div class="drop" id="drop"><span id="dtxt">Your photo will appear here</span><img id="pv" alt=""></div>
+  <div class="row"><label class="btn" for="fc">Camera</label><label class="btn alt" for="fg">Gallery</label></div>
+  <input type="file" id="fc" class="fi" accept="image/*" capture="environment">
+  <input type="file" id="fg" class="fi" accept="image/*">
+  <div class="mut" id="st"></div>
+  <div class="sw" id="smartRow" style="display:none"><input type="checkbox" id="smart"><label for="smart">Smart AI mode (handwriting &amp; word problems)</label></div>
+ </div>
+ <div class="card">
+  <h2>Question</h2>
+  <textarea id="ta" placeholder="Detected text appears here. One problem per line, e.g.&#10;12×(8+5)−7&#10;2x+3=11&#10;x^2−5x+6=0&#10;what is 15% of 240"></textarea>
+  <button class="btn" id="solve">Solve</button>
+  <div class="mut">Offline mode handles arithmetic, powers, roots, trig, percentages, lists of numbers, and equations in one unknown (linear, quadratic, others numerically).</div>
+ </div>
+ <div id="out"></div>
+</section>
+</main>
+<div class="sheet" id="about"><div class="about">
+ <button class="ib x" id="aclose" aria-label="Close"></button>
+ <img class="hero" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxNDMwOWEiLz48c3RvcCBvZmZzZXQ9Ii41NSIgc3RvcC1jb2xvcj0iIzI3NTdlNiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzQ3YTNmZiIvPjwvbGluZWFyR3JhZGllbnQ+CjxsaW5lYXJHcmFkaWVudCBpZD0iZ2wiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjI2Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmZmIiBzdG9wLW9wYWNpdHk9IjAiLz48L2xpbmVhckdyYWRpZW50Pgo8bGluZWFyR3JhZGllbnQgaWQ9ImFtIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZjMTQ1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmY3YTFhIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSJ1cmwoI2JnKSIvPjxwYXRoIGQ9Ik0wIDExNiBRMCAwIDExNiAwIEgzOTYgUTUxMiAwIDUxMiAxMTYgVjIwMCBRMjU2IDI2MiAwIDIwMFoiIGZpbGw9InVybCgjZ2wpIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMC4wIDAuMCkgc2NhbGUoMS4wKSI+CiA8ZyBmaWxsPSIjMGIxZjc4IiBvcGFjaXR5PSIuMjgiPjxyZWN0IHg9Ijk2IiB5PSIyMjgiIHdpZHRoPSIxNTIiIGhlaWdodD0iOTIiIHJ4PSIyOCIvPjxyZWN0IHg9IjI2NCIgeT0iMjI4IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiLz48cmVjdCB4PSI5NiIgeT0iMzM2IiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiLz48L2c+CiA8cmVjdCB4PSI5NiIgeT0iODgiIHdpZHRoPSIzMjAiIGhlaWdodD0iMTA0IiByeD0iMzAiIGZpbGw9IiNmZmYiLz4KIDxyZWN0IHg9IjEyNCIgeT0iMTQwIiB3aWR0aD0iOTIiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjMjc1N2U2IiBvcGFjaXR5PSIuMjIiLz4KIDxyZWN0IHg9IjEyNCIgeT0iMTE4IiB3aWR0aD0iNTgiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjMjc1N2U2IiBvcGFjaXR5PSIuMjIiLz4KIDxyZWN0IHg9IjMzNiIgeT0iMTEyIiB3aWR0aD0iNDgiIGhlaWdodD0iNTYiIHJ4PSIyMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTYzMzlmIiBzdHJva2Utd2lkdGg9IjEzIi8+CiA8cmVjdCB4PSI5NiIgeT0iMjIyIiB3aWR0aD0iMTUyIiBoZWlnaHQ9IjkyIiByeD0iMjgiIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iLjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii41NSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiA8cmVjdCB4PSIyNjQiIHk9IjIyMiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii4yIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMyIvPgogPHJlY3QgeD0iOTYiIHk9IjMzMCIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii4yIiBzdHJva2U9IiNmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNTUiIHN0cm9rZS13aWR0aD0iMyIvPgogPHJlY3QgeD0iMjY0IiB5PSIzMzYiIHdpZHRoPSIxNTIiIGhlaWdodD0iOTIiIHJ4PSIyOCIgZmlsbD0iI2MyNGEwMCIgb3BhY2l0eT0iLjM1Ii8+CiA8cmVjdCB4PSIyNjQiIHk9IjMzMCIgd2lkdGg9IjE1MiIgaGVpZ2h0PSI5MiIgcng9IjI4IiBmaWxsPSJ1cmwoI2FtKSIvPgogPGcgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjE0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGZpbGw9Im5vbmUiPgogIDxwYXRoIGQ9Ik0xNzIgMjQ0VjI5Mk0xNDggMjY4SDE5NiIvPjxwYXRoIGQ9Ik0zMTYgMjY4SDM2NCIvPjxwYXRoIGQ9Ik0xNTIgMzU0TDE5MiAzOTRNMTkyIDM1NEwxNTIgMzk0Ii8+PHBhdGggZD0iTTMxNiAzNjJIMzY0TTMxNiAzOTBIMzY0Ii8+PC9nPgo8L2c+PC9zdmc+">
+ <h3>Pro Calculator</h3><span class="ver">Version 1.0</span>
+ <p>One calculator for everything: everyday and scientific maths, a programmer mode, unit and currency conversion, handy finance tools, and a scanner that reads a printed question from a photo and solves it step by step.</p>
+ <div class="chips"><span class="chip">Scientific</span><span class="chip">Programmer</span><span class="chip">Converter</span><span class="chip">Currency</span><span class="chip">Scan &amp; Solve</span><span class="chip">9 colour themes</span><span class="chip">Landscape mode</span></div>
+ <p>Your history and settings stay on your device.</p>
+ <div class="alinks" id="alinks" style="display:none"><a class="btn alt" id="aweb" href="#" target="_blank" rel="noopener"></a><button class="btn alt" id="adl"></button></div>
+ <div class="mailbox"><div class="mi" id="amail"></div><b>Feedback &amp; support</b><span class="mut">Ideas, suggestions or complaints? We would love to hear from you.</span>
+  <span class="em">support.lifesync@gmail.com</span>
+  <div class="row"><a class="btn" id="asend" href="mailto:support.lifesync@gmail.com?subject=Pro%20Calculator%20feedback" target="_blank" rel="noopener">Send email</a><button class="btn alt" id="acopy">Copy address</button></div></div>
+ <div class="foot">Made with care · Thank you for using Pro Calculator</div>
+</div></div>
+<div class="sheet" id="dlsheet"><div class="about">
+ <button class="ib x" id="dlclose" aria-label="Close"></button>
+ <div class="hero"><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="#fff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 8v23"/><path d="M13.5 21.5L24 32l10.5-10.5"/><path d="M9 41h30"/></svg></div>
+ <h3>Get Pro Calculator</h3><span class="ver" id="dlver">Free · Android · Windows · Web</span>
+ <div id="dlbody"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<nav class="tabs">
+ <button class="on" data-t="calc"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Calc</button>
+ <button data-t="prog"><svg class="i" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/></svg>Prog</button>
+ <button data-t="conv"><svg class="i" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Convert</button>
+ <button data-t="tools"><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Tools</button>
+ <button data-t="scan"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>Scan</button>
+</nav>
+<script>
+let root=document;const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+$$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.t))});
+
+
+
+/* ---------- sound & header icons ---------- */
+const IC={on:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',off:'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6"/></svg>',th:'<svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'};
+let snd=true,ac=null;try{snd=localStorage.getItem('snd')!=='0'}catch(e){}
+function beep(f,d,v){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function drawSnd(){$('#bsnd').innerHTML=snd?IC.on:IC.off;$('#bsnd').style.color=snd?'var(--acc)':'var(--mut)'}
+$('#bsnd').onclick=()=>{snd=!snd;try{localStorage.setItem('snd',snd?'1':'0')}catch(e){}drawSnd();beep(660,.08)};
+$('#bth').innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg>';drawSnd();
+const ACC={blue:['Blue','#2f6bff','#5d8dff'],navy:['Navy blue','#1c3f94','#3b66c9'],emerald:['Parrot green','#0fa56b','#3dcf94'],forest:['Forest green','#0b6b3a','#1f9a5a'],violet:['Violet','#7a4dff','#a28bff'],sunset:['Orange','#f26b1d','#ffa24d'],red:['Red','#e0262d','#ff5a4f'],rose:['Pink','#e8386b','#ff7d9d'],black:['Black','#16181d','#3a3f4a']};
+const SK={};
+let accent='blue',mode='auto',skin='';try{accent=localStorage.getItem('acc')||'blue';mode=localStorage.getItem('mode')||'auto';skin=''}catch(e){}
+function applyTheme(){[document,root].forEach(D=>{const r=D.documentElement;r.dataset.accent=has(ACC,accent)?accent:'blue';if(mode==='auto')delete r.dataset.mode;else r.dataset.mode=mode;if(has(SK,skin))r.dataset.skin=skin;else delete r.dataset.skin});
+ $$('#sws button').forEach(b=>b.classList.toggle('on',!skin&&b.dataset.a===accent));$$('#sks button').forEach(b=>b.classList.toggle('on',b.dataset.k===skin));$$('#mseg button').forEach(b=>b.classList.toggle('on',!skin&&b.dataset.md===mode));
+ try{localStorage.setItem('acc',accent);localStorage.setItem('mode',mode);localStorage.setItem('skin',skin)}catch(e){}}
+Object.entries(ACC).forEach(([k,[n,c1,c2]])=>{const b=document.createElement('button');b.dataset.a=k;b.title=n;b.style.setProperty('--c1',c1);b.style.setProperty('--c2',c2);b.onclick=()=>{accent=k;skin='';applyTheme()};$('#sws').append(b)});
+$$('#mseg button').forEach(b=>b.onclick=()=>{mode=b.dataset.md;skin='';applyTheme()});
+$('#bth').onclick=e=>{e.stopPropagation();$('#pal').classList.toggle('on')};
+applyTheme();
+const onClick=e=>{const p=$('#pal');if(p&&!e.target.closest('#pal'))p.classList.remove('on');
+ const b=e.target.closest('#keys button,#sci button,#pk button');if(!b||b.disabled||!snd)return;const t=b.textContent.trim();
+ if(b.classList.contains('e'))beep(880,.1,.08);else if(t==='AC'||t==='⌫')beep(300,.07);else if(/^[0-9A-F]$/.test(t))beep(500+(parseInt(t,16)||0)*14,.05);else beep(430,.05)};
+document.addEventListener('click',onClick);
+/* ---------- pin / floating window ---------- */
+let pipWin=null,pipKids=[],ph=null,pipTimer=null;
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',4200)}
+$('#bpin').innerHTML='<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1"/></svg>';
+async function togglePin(){
+ if(window.procalc&&procalc.toggleTop){const on=await procalc.toggleTop();$('#bpin').classList.toggle('on',on);toast(on?'Always on top: ON — the calculator stays above other apps':'Always on top: OFF');return}
+ if(pipWin){unpin();return}
+ let w=null;
+ try{if(window.documentPictureInPicture)w=await documentPictureInPicture.requestWindow({width:390,height:740})}catch(e){}
+ if(!w){try{w=window.open('','proCalcWin','popup=yes,width=400,height=760')}catch(e){}}
+ if(!w||!w.document||!w.document.body){toast('This browser blocked the floating window. On desktop use Chrome or Edge; on a phone use the system split-screen or floating-window option.');return}
+ const d=w.document;d.title='Pro Calculator';
+ const mv=d.createElement('meta');mv.name='viewport';mv.content='width=device-width, initial-scale=1';d.head.append(mv);
+ document.querySelectorAll('style').forEach(x=>d.head.append(x.cloneNode(true)));
+ pipKids=[...document.body.children].filter(n=>n.tagName!=='SCRIPT');
+ ph=document.createElement('div');ph.className='card';ph.style.margin='16px';
+ const p1=document.createElement('div');p1.textContent='The calculator is open in a separate small window. Place it beside any other app.';p1.className='mut';
+ const bb=document.createElement('button');bb.className='btn alt';bb.style.marginTop='12px';bb.textContent='Bring it back here';bb.onclick=unpin;ph.append(p1,bb);
+ pipKids.forEach(n=>d.body.append(n));document.body.insertBefore(ph,document.body.querySelector('script'));
+ root=d;pipWin=w;w.addEventListener('keydown',onKey);d.addEventListener('click',onClick);w.addEventListener('pagehide',unpin);
+ pipTimer=setInterval(()=>{if(w.closed)unpin()},700);
+ $('#bpin').classList.add('on');applyTheme();
+}
+function unpin(){if(!pipWin)return;const w=pipWin;pipWin=null;clearInterval(pipTimer);root=document;
+ const sc=document.body.querySelector('script');pipKids.forEach(n=>document.body.insertBefore(n,sc));if(ph){ph.remove();ph=null}
+ try{w.close()}catch(e){}$('#bpin').classList.remove('on');applyTheme()}
+$('#bpin').onclick=togglePin;
+/* ---------- about ---------- */
+$('#babt').innerHTML='<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+$('#aclose').innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+$('#amail').innerHTML='<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>';
+$('#babt').onclick=e=>{e.stopPropagation();$('#pal').classList.remove('on');$('#about').classList.add('on')};
+$('#aclose').onclick=()=>$('#about').classList.remove('on');
+$('#about').onclick=e=>{if(e.target===$('#about'))$('#about').classList.remove('on')};
+$('#acopy').onclick=()=>copyText('support.lifesync@gmail.com',$('#acopy'));
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#about').classList.remove('on');$('#dlsheet').classList.remove('on')}});
+/* ---------- download center ---------- */
+const SITE='__SITE_URL__',SITE_OK=/^https?:/.test(SITE);
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())||/Electron\//.test(navigator.userAgent);
+const UA=navigator.userAgent,PLAT=/android/i.test(UA)?'android':(/iphone|ipad|ipod/i.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'ios':/windows/i.test(UA)?'windows':/mac/i.test(UA)?'mac':'other';
+const DL={android:{name:'Android',sub:'APK · phones and tablets',file:'downloads/ProCalculator.apk',key:'apk',note:'After downloading, open the file. Android will ask once to allow “Install unknown apps” for your browser.'},
+ windows:{name:'Windows',sub:'Installer (.exe) · Windows 10 and 11',file:'downloads/ProCalculator-Setup.exe',key:'exe',note:'If Windows SmartScreen appears, choose “More info” then “Run anyway”.'}};
+let dlInfo=null,instPrompt=null;const BASE=NATIVE&&SITE_OK?SITE:'';
+const SVG=p=>'<svg class="i" viewBox="0 0 24 24">'+p+'</svg>';
+const DLI={android:SVG('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),windows:SVG('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),web:SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const mb=n=>(n/1048576).toFixed(n>1e8?0:1)+' MB';
+function dlCard(k,rec){const d=DL[k],c=el('div','dlc'+(rec?' rec':'')),t=el('div','t'),mi=el('div','mi');mi.innerHTML=DLI[k];
+ const tx=el('div');tx.append(el('b',null,d.name),el('span','s',d.sub+((dlInfo&&dlInfo[d.key]&&dlInfo[d.key].size)?' · '+mb(dlInfo[d.key].size):'')));t.append(mi,tx);if(rec)t.append(el('span','badge','This device'));c.append(t);
+ const ready=!!(dlInfo&&dlInfo[d.key]),url=new URL(BASE+d.file,location.href).href;
+ const row=el('div','row'),a=el('a','btn'+(ready?'':' dis'));a.href=BASE+d.file;if(NATIVE){a.target='_blank';a.rel='noopener'}else a.setAttribute('download','');a.textContent=ready?'Download':'Coming soon';
+ const cp=el('button','btn alt','Copy link');cp.onclick=()=>copyText(url,cp);row.append(a,cp);c.append(row);
+ if(navigator.share&&ready){const sh=el('button','btn alt','Share');sh.style.marginTop='8px';sh.onclick=()=>navigator.share({title:'Pro Calculator for '+d.name,url}).catch(()=>{});c.append(sh)}
+ c.append(el('p','dln',d.note));return c}
+function drawDl(){const b=$('#dlbody');b.replaceChildren();
+ if(dlInfo&&dlInfo.version)$('#dlver').textContent='Version '+dlInfo.version+' · Free';
+ const mine=(PLAT==='android'||PLAT==='windows')?PLAT:null;
+ b.append(el('p',null,'Pick the version for this device, or download another one to move to a different device (Bluetooth, USB cable, Nearby Share / Quick Share).'));
+ b.firstChild.style.cssText='margin:12px 0 4px;font-size:13.5px;color:var(--mut);line-height:1.55';
+ if(NATIVE){b.append(el('div','dlh','Download for another device'));Object.keys(DL).forEach(k=>b.append(dlCard(k,false)));return}
+ if(mine){b.append(el('div','dlh','Recommended for this device'),dlCard(mine,true))}
+ else{const c=el('div','dlc rec'),t=el('div','t'),mi=el('div','mi');mi.innerHTML=DLI.web;const tx=el('div');tx.append(el('b',null,'Install from your browser'),el('span','s',PLAT==='ios'?'iPhone and iPad':'Works on this device'));t.append(mi,tx,el('span','badge','This device'));c.append(t);
+  if(instPrompt){const ib=el('button','btn','Install app');ib.onclick=async()=>{instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;drawDl()};c.append(ib)}
+  c.append(el('p','dln',PLAT==='ios'?'Open this page in Safari, tap Share, then “Add to Home Screen”.':'Use your browser menu and choose “Install app” or “Add to Home screen”.'));b.append(el('div','dlh','Recommended for this device'),c)}
+ b.append(el('div','dlh',mine?'Download for another device':'Download for Android or Windows'));
+ Object.keys(DL).filter(k=>k!==mine).forEach(k=>b.append(dlCard(k,false)));
+ if(mine&&instPrompt){const w=el('div','dlc'),t=el('div','t'),mi=el('div','mi');mi.innerHTML=DLI.web;const tx=el('div');tx.append(el('b',null,'Install from your browser'),el('span','s','No download needed'));t.append(mi,tx);w.append(t);
+  const ib=el('button','btn','Install app');ib.style.margin='0';ib.onclick=async()=>{instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;drawDl()};w.append(ib);b.append(w)}}
+$('#bdl').innerHTML=SVG('<path d="M12 3v12M7 11l5 5 5-5M5 20h14"/>');
+$('#dlclose').innerHTML=SVG('<path d="M6 6l12 12M18 6L6 18"/>');
+if(NATIVE)$('#bdl').style.display='none';
+function loadInfo(){return fetch(BASE+'downloads/info.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{dlInfo=j;drawDl()}).catch(()=>{})}
+function openDl(){$('#pal').classList.remove('on');$('#about').classList.remove('on');drawDl();$('#dlsheet').classList.add('on');if(NATIVE&&!dlInfo)loadInfo()}
+$('#bdl').onclick=e=>{e.stopPropagation();openDl()};
+{$('#alinks').style.display='block';const w=$('#aweb');
+ if(NATIVE&&SITE_OK){w.href=SITE;w.innerHTML=SVG('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')+'<span>Use online (website)</span>'}else w.style.display='none';
+ const d=$('#adl');d.innerHTML=SVG('<path d="M12 3v12M7 11l5 5 5-5M5 20h14"/>')+'<span>'+(NATIVE?'Download for other devices':'Download the app')+'</span>';d.onclick=openDl}
+$('#dlclose').onclick=()=>$('#dlsheet').classList.remove('on');
+$('#dlsheet').onclick=e=>{if(e.target===$('#dlsheet'))$('#dlsheet').classList.remove('on')};
+if(!NATIVE&&location.protocol.startsWith('http'))loadInfo();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;drawDl()});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!NATIVE)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* ---------- portrait / landscape (phones & tablets only) ---------- */
+/* One button, two modes. Default = MANUAL. AUTO: tap = lock / unlock the sensor. MANUAL: tap = flip landscape <-> portrait. Press and hold = switch mode. */
+const IS_PHONE=!/Electron\//.test(navigator.userAgent)&&matchMedia('(pointer:coarse)').matches;
+let orient='auto',rmode='manual';try{orient=localStorage.getItem('ori')||'auto';rmode=localStorage.getItem('rmode')||'manual'}catch(e){}
+if(!IS_PHONE){orient='auto';rmode='auto'}
+if(rmode==='manual'&&orient==='auto')orient=innerWidth>innerHeight?'landscape':'portrait';
+const IROT='<svg class="i" viewBox="0 0 24 24"><path d="M4 4v5h5M20 20v-5h-5M5.5 15a7 7 0 0 0 12 2M18.5 9a7 7 0 0 0-12-2"/></svg>',ILOCK='<svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const IPHP='<svg class="i" viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="9" height="17" rx="2"/><path d="M11 17.5h2"/></svg>',IPHL='<svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="9" rx="2"/><path d="M17.5 11v2"/></svg>';
+function nativeLock(o){try{const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.ScreenOrientation;
+ if(P){const r=o==='auto'?P.unlock():P.lock({orientation:o});if(r&&r.catch)r.catch(()=>{})}
+ else if(screen.orientation){if(o==='auto')screen.orientation.unlock();else screen.orientation.lock(o).catch(()=>{})}}catch(e){}}
+function layout(){const R=document.documentElement,B=document.body,W=innerWidth,H=innerHeight,dev=W>H,want=orient==='auto'?dev:orient==='landscape',rot=want!==dev&&!pipWin;
+ R.classList.toggle('land',want);R.classList.toggle('rot',rot);
+ if(rot){B.style.width=H+'px';B.style.height=W+'px';B.style.left=W+'px'}else{B.style.width='';B.style.height='';B.style.left=''}}
+function drawRot(){const b=$('#brot'),st=rmode==='manual'?'manual':(orient==='auto'?'sensor':'locked');
+ b.style.display=IS_PHONE?'grid':'none';b.dataset.state=st;
+ b.innerHTML=st==='sensor'?IROT:st==='locked'?ILOCK:(orient==='landscape'?IPHL:IPHP);b.classList.toggle('on',st==='sensor');
+ b.title=st==='sensor'?'Auto-rotate ON (sensor). Tap to lock. Hold for Manual mode.':st==='locked'?'Auto mode, locked in '+orient+'. Tap to unlock. Hold for Manual mode.':'Manual mode ('+orient+'). Tap to flip. Hold for Auto mode.'}
+const curLand=()=>document.documentElement.classList.contains('land');
+function setOrient(o,msg){orient=o;try{localStorage.setItem('ori',orient);localStorage.setItem('rmode',rmode)}catch(e){}nativeLock(orient);layout();drawRot();if(msg)toast(msg)}
+function tapRot(){
+ if(rmode==='manual'){const to=curLand()?'portrait':'landscape';setOrient(to,'Rotated to '+to)}
+ else if(orient==='auto'){const to=curLand()?'landscape':'portrait';setOrient(to,'Auto-rotate locked in '+to+'. Tap again to unlock.')}
+ else setOrient('auto','Auto-rotate ON: follows your phone sensor')}
+function switchMode(){try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}
+ if(rmode==='auto'){rmode='manual';setOrient(curLand()?'landscape':'portrait','Manual mode: tap to flip landscape / portrait. Hold to return to Auto.')}
+ else{rmode='auto';setOrient('auto','Auto mode: follows the sensor. Tap to lock or unlock. Hold for Manual.')}}
+{const br=$('#brot');let ht=null,held=false;
+ br.addEventListener('pointerdown',()=>{held=false;clearTimeout(ht);ht=setTimeout(()=>{held=true;switchMode()},550)});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>br.addEventListener(ev,()=>clearTimeout(ht)));
+ br.addEventListener('contextmenu',e=>e.preventDefault());
+ br.onclick=e=>{e.stopPropagation();if(held){held=false;return}$('#pal').classList.remove('on');tapRot()}}
+addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,200));if(orient!=='auto')nativeLock(orient);drawRot();layout();
+
+
+/* ================= math engine (parser with step trace) ================= */
+let deg=true;
+const fact=n=>{if(n<0||n%1||n>170)throw'Factorial needs an integer 0–170';let r=1;for(let i=2;i<=n;i++)r*=i;return r};
+const R=x=>deg?x*Math.PI/180:x,A=x=>deg?x*180/Math.PI:x;
+const F={sin:x=>Math.sin(R(x)),cos:x=>Math.cos(R(x)),tan:x=>Math.tan(R(x)),asin:x=>A(Math.asin(x)),acos:x=>A(Math.acos(x)),atan:x=>A(Math.atan(x)),log:Math.log10,ln:Math.log,sqrt:Math.sqrt,cbrt:Math.cbrt,abs:Math.abs,exp:Math.exp,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,fact,round:Math.round,floor:Math.floor,ceil:Math.ceil};
+const fmt=v=>{v=parseFloat(v.toPrecision(12));const a=Math.abs(v);return(a!==0&&(a>=1e15||a<1e-9))?v.toExponential(6):String(v)};
+function run(src,tr,vars){
+ tr=tr||[];vars=vars||{};
+ const T=src.toLowerCase().replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–—]/g,'-').replace(/\*\*/g,'^').replace(/√/g,'sqrt').replace(/π/g,'pi').replace(/ℯ/g,'e').match(/\d*\.?\d+(?:e[+-]?\d+)?|[a-z]+|[-+*/^()%!]/g)||[];
+ let i=0;const pk=()=>T[i],nx=()=>T[i++],log=s=>tr.push(s);
+ const num=/^[\d.]/;
+ function E(){let a=Tm();while(pk()==='+'||pk()==='-'){const o=nx(),st=i;let b=Tm();if(i-st===2&&T[i-1]==='%'&&num.test(T[st])){const p=b;b=a*p;log(`${fmt(p*100)}% of ${fmt(a)} = ${fmt(b)}`)}const r=o==='+'?a+b:a-b;log(`${fmt(a)} ${o==='-'?'−':'+'} ${fmt(b)} = ${fmt(r)}`);a=r}return a}
+ function Tm(){let a=U();for(;;){const p=pk();
+  if(p==='*'||p==='/'){nx();const b=U();if(p==='/'&&b===0)throw'Cannot divide by zero';const r=p==='*'?a*b:a/b;log(`${fmt(a)} ${p==='*'?'×':'÷'} ${fmt(b)} = ${fmt(r)}`);a=r}
+  else if(p&&(num.test(p)||p==='('||/^[a-z]/.test(p))){const b=Pw(),r=a*b;log(`${fmt(a)} × ${fmt(b)} = ${fmt(r)}`);a=r}
+  else break}return a}
+ function U(){if(pk()==='-'){nx();return -U()}if(pk()==='+'){nx();return U()}return Pw()}
+ function Pw(){const a=Po();if(pk()==='^'){nx();const b=U(),r=Math.pow(a,b);log(`${fmt(a)} ^ ${fmt(b)} = ${fmt(r)}`);return r}return a}
+ function Po(){let a=At();for(;;){if(pk()==='!'){nx();const r=fact(a);log(`${fmt(a)}! = ${fmt(r)}`);a=r}else if(pk()==='%'){nx();const r=a/100;log(`${fmt(a)}% = ${fmt(r)}`);a=r}else break}return a}
+ function At(){const t=nx();if(t==null)throw'Incomplete expression';
+  if(t==='('){const v=E();if(pk()===')')nx();return v}
+  if(num.test(t))return parseFloat(t);
+  if(has(vars,t))return vars[t];
+  if(t==='pi')return Math.PI;if(t==='e')return Math.E;
+  if(has(F,t)){if(pk()!=='(')throw t+' needs brackets, e.g. '+t+'(30)';nx();const v=E();if(pk()===')')nx();const r=F[t](v);log(`${t}(${fmt(v)}) = ${fmt(r)}`);return r}
+  throw'Unexpected "'+t+'"'}
+ const v=E();if(i<T.length)throw'Unexpected "'+T[i]+'"';
+ if(typeof v!=='number'||!isFinite(v))throw'Math error';
+ return{v,tr};
+}
+const ev=s=>run(s).v;
+
+/* ================= calculator ================= */
+let expr='',pos=0,mem=0,hist=[];
+try{hist=JSON.parse(localStorage.getItem('h')||'[]')}catch(e){}
+function setExpr(t){expr=t;pos=t.length;show()}
+function show(){
+ const ex=$('#ex');ex.replaceChildren();
+ for(let i=0;i<=expr.length;i++){if(i===pos){const c=document.createElement('span');c.className='caret';ex.append(c)}if(i<expr.length){const sp=document.createElement('span');sp.textContent=expr[i];sp.dataset.i=i;ex.append(sp)}}
+ let r='0';
+ if(expr){try{r=fmt(ev(expr))}catch(e){r=$('#rs').dataset.last||'0'}}
+ $('#rs').textContent=r;$('#rs').dataset.last=r;$('#rs').style.fontSize=r.length>13?'30px':'';
+}
+const put=t=>{expr=expr.slice(0,pos)+t+expr.slice(pos);pos+=t.length;show()};
+function equals(){if(!expr)return;try{const r=fmt(ev(expr));hist.unshift({e:expr,r,t:Date.now()});hist=hist.slice(0,100);try{localStorage.setItem('h',JSON.stringify(hist))}catch(e){}setExpr(r);drawHist()}catch(e){$('#rs').textContent='Error'}}
+$('#ex').onclick=e=>{const t=e.target.closest('span[data-i]');if(t){const r=t.getBoundingClientRect();pos=+t.dataset.i+(e.clientX>r.left+r.width/2?1:0)}else pos=expr.length;show()};
+$('#cleft').onclick=()=>{pos=Math.max(0,pos-1);show()};$('#cright').onclick=()=>{pos=Math.min(expr.length,pos+1);show()};
+[['AC','o c'],['⌫','o c'],['%','o'],['÷','o'],['7'],['8'],['9'],['×','o'],['4'],['5'],['6'],['−','o'],['1'],['2'],['3'],['+','o'],['±'],['0'],['.'],['=','e']].forEach(([k,c])=>{const b=document.createElement('button');b.textContent=k;b.className=c||'';b.onclick=()=>key(k);$('#keys').append(b)});
+[['( )','('],['e','ℯ'],['10ˣ','10^'],['eˣ','exp('],['1/x','1/('],['x²','^2'],['x³','^3'],['xʸ','^'],['n!','!'],['√','√('],['∛','cbrt('],['log','log('],['sin','sin('],['cos','cos('],['tan','tan('],['ln','ln('],['asin','asin('],['acos','acos('],['atan','atan('],['|x|','abs('],['sinh','sinh('],['cosh','cosh('],['tanh','tanh('],['π','π']].forEach(([l,v])=>{const b=document.createElement('button');b.className='s';b.textContent=l;b.onclick=()=>{if(l==='( )'){const Lx=expr.slice(0,pos),o=(Lx.match(/\(/g)||[]).length,c=(Lx.match(/\)/g)||[]).length;put(o>c&&/[\d)πℯ%!]$/.test(Lx)?')':'(')}else put(v)};$('#sci').append(b)});
+function key(k){
+ if(k==='AC'){expr='';pos=0;show()}
+ else if(k==='⌫'){const n=expr.slice(0,pos).replace(/(sinh|cosh|tanh|sin|cos|tan|asin|acos|atan|log|ln|abs|exp|cbrt|√)\($|.$/,'');expr=n+expr.slice(pos);pos=n.length;show()}
+ else if(k==='='){equals()}
+ else if(k==='±'){setExpr(expr.startsWith('−(')&&expr.endsWith(')')?expr.slice(2,-1):expr?'−('+expr+')':'')}
+ else put(k);
+}
+const onKey=e=>{if(!$('#p-calc').classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ const m={'*':'×','/':'÷','-':'−'};if(/^[\d.+()%^!]$/.test(e.key))put(e.key);else if(m[e.key])put(m[e.key]);else if(e.key==='Enter'||e.key==='=')equals();else if(e.key==='Backspace')key('⌫');else if(e.key==='Escape')key('AC');else if(e.key==='ArrowLeft'){pos=Math.max(0,pos-1);show()}else if(e.key==='ArrowRight'){pos=Math.min(expr.length,pos+1);show()}else if(e.key==='Delete'){expr=expr.slice(0,pos)+expr.slice(pos+1);show()}};
+addEventListener('keydown',onKey);
+$('#bsci').onclick=e=>{e.target.classList.toggle('on');$('#sci').classList.toggle('on')};
+$('#bang').onclick=e=>{deg=!deg;e.target.textContent=deg?'DEG':'RAD';show()};
+$('#bhist').onclick=e=>{e.target.classList.toggle('on');$('#hist').classList.toggle('on');drawHist()};
+const TRASH='<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+function drawHist(){const h=$('#hist');h.replaceChildren();if(!hist.length){h.textContent='No history yet';return}
+ hist.forEach(x=>{const d=document.createElement('div'),s=document.createElement('small');s.textContent=x.e+' =';d.append(s,x.r);
+  if(x.t){const m=document.createElement('div');m.className='tm';m.textContent=new Date(x.t).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});d.append(m)}
+  d.onclick=()=>setExpr(x.r);h.append(d)});
+ const c=document.createElement('button');c.className='clr';c.innerHTML=TRASH+'<span>Clear history</span>';c.onclick=()=>{hist=[];try{localStorage.removeItem('h')}catch(e){}drawHist()};h.append(c)}
+$$('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;let v=0;try{v=expr?ev(expr):0}catch(e){}
+ if(m==='MC')mem=0;else if(m==='MR')put(fmt(mem));else if(m==='M+')mem+=v;else if(m==='M-')mem-=v;else if(m==='MS')mem=v;
+ $('[data-m=MR]').textContent=mem?'MR•':'MR';$('#memind').textContent=mem?'M = '+fmt(mem):''});
+
+/* ================= programmer ================= */
+let bits=64,base=10,cur=0n,acc=null,pop=null,fresh=true;
+const mk=n=>BigInt.asUintN(bits,n),sg=n=>BigInt.asIntN(bits,mk(n));
+const pdisp=n=>base===10?sg(n).toString():mk(n).toString(base).toUpperCase();
+Object.entries({HEX:16,DEC:10,OCT:8,BIN:2}).forEach(([n,b])=>{const x=document.createElement('button');x.textContent=n;if(b===10)x.className='on';x.onclick=()=>{base=b;$$('#bases button').forEach(y=>y.classList.toggle('on',y===x));$$('#pk .dg').forEach(setDg);fresh=true;pdraw()};$('#bases').append(x)});
+$('#ws').onchange=()=>{bits=+$('#ws').value;cur=mk(cur);acc=acc===null?null:mk(acc);buildBits();pdraw()};
+function buildBits(){const g=$('#bg');g.replaceChildren();for(let i=bits-1;i>=0;i--){const b=document.createElement('button');b.dataset.i=i;b.onclick=()=>{cur=mk(cur^(1n<<BigInt(i)));fresh=true;pdraw()};g.append(b)}g.style.gridTemplateColumns='repeat('+Math.min(16,bits)+',1fr)'}
+function pdraw(){
+ const u=mk(cur),s=sg(cur);
+ $('#prs').textContent=pdisp(cur);$('#prs').style.fontSize=$('#prs').textContent.length>16?'26px':'44px';
+ $('#pex').textContent=acc!==null?pdisp(acc)+' '+pop:'';
+ $$('#bg button').forEach(b=>{const on=((u>>BigInt(b.dataset.i))&1n)===1n;b.textContent=on?'1':'0';b.classList.toggle('b1',on)});
+ let t=`HEX   ${u.toString(16).toUpperCase()}\nDEC   ${s}\nUDEC  ${u}\nOCT   ${u.toString(8)}\nBIN   ${u.toString(2).padStart(bits,'0').replace(/(.{4})(?=.)/g,'$1 ')}`;
+ const by=[];for(let i=0;i<bits/8;i++)by.push(((u>>BigInt(8*i))&255n).toString(16).padStart(2,'0'));
+ t+=`\nBYTES ${by.join(' ')} (little-endian)`;
+ if(u>=32n&&u<127n)t+=`\nASCII '${String.fromCharCode(Number(u))}'`;
+ try{const dv=new DataView(new ArrayBuffer(8));if(bits===32){dv.setUint32(0,Number(u));t+=`\nFLOAT32 ${dv.getFloat32(0)}`}else if(bits===64){dv.setBigUint64(0,u);t+=`\nFLOAT64 ${dv.getFloat64(0)}`}}catch(e){}
+ $('#pall').textContent=t;
+}
+const PK=['AC','⌫','NOT','±','AND','OR','XOR','MOD','<<','>>','ROL','ROR','D','E','F','÷','A','B','C','×','7','8','9','−','4','5','6','+','1','2','3','=','0'];
+PK.forEach(k=>{const b=document.createElement('button');b.textContent=k;if(/^[0-9A-F]$/.test(k)){b.className='dg';b.dataset.v=k;setDg(b)}else b.className=(k==='='?'e':'o')+(k.length>1?' s':'')+((k==='AC'||k==='⌫')?' c':'');
+ if(k==='0')b.style.gridColumn='span 4';b.onclick=()=>pkey(k);$('#pk').append(b)});
+function setDg(b){b.disabled=parseInt(b.dataset.v,16)>=base}
+function bop(a,o,b){const n=Number(b%BigInt(bits));switch(o){case'+':return a+b;case'−':return a-b;case'×':return a*b;case'÷':return b?a/b:0n;case'MOD':return b?a%b:0n;case'AND':return a&b;case'OR':return a|b;case'XOR':return a^b;case'<<':return b>=BigInt(bits)?0n:a<<b;case'>>':return b>=BigInt(bits)?0n:a>>b;case'ROL':return(a<<BigInt(n))|(a>>BigInt(bits-n));case'ROR':return(a>>BigInt(n))|(a<<BigInt(bits-n))}return b}
+function pkey(k){
+ if(/^[0-9A-F]$/.test(k)){if(fresh){cur=0n;fresh=false}cur=mk(cur*BigInt(base)+BigInt(parseInt(k,16)))}
+ else if(k==='AC'){cur=0n;acc=null;pop=null;fresh=true}
+ else if(k==='⌫'){cur=cur/BigInt(base)}
+ else if(k==='NOT'){cur=mk(~cur);fresh=true}
+ else if(k==='±'){cur=mk(-cur);fresh=true}
+ else if(k==='='){if(pop){cur=mk(bop(acc,pop,cur));acc=null;pop=null;fresh=true}}
+ else{if(pop&&!fresh)cur=mk(bop(acc,pop,cur));acc=cur;pop=k;fresh=true}
+ pdraw();
+}
+buildBits();pdraw();
+
+/* ================= converter ================= */
+const SNAP={USD:1,EUR:.9201,GBP:.7678,PKR:276.3,INR:90,AED:3.6725,SAR:3.751,JPY:160.6,CNY:6.66,CAD:1.426,AUD:1.508,CHF:.845,AFN:65.1,QAR:3.64,KWD:.307,BHD:.376,TRY:42,BDT:122,MYR:4.2,SGD:1.3};
+const SNAPDATE='2 Dec 2026';
+const AUTH={USD:['Federal Reserve','https://www.federalreserve.gov/releases/h10/'],EUR:['European Central Bank','https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html'],GBP:['Bank of England','https://www.bankofengland.co.uk/boeapps/database/Rates.asp'],PKR:['State Bank of Pakistan','https://www.sbp.org.pk'],INR:['Reserve Bank of India','https://www.rbi.org.in'],AED:['Central Bank of the UAE','https://www.centralbank.ae'],SAR:['Saudi Central Bank (SAMA)','https://www.sama.gov.sa'],JPY:['Bank of Japan','https://www.boj.or.jp/en/'],CNY:['People’s Bank of China','http://www.pbc.gov.cn/en/'],CAD:['Bank of Canada','https://www.bankofcanada.ca/rates/exchange/'],AUD:['Reserve Bank of Australia','https://www.rba.gov.au/statistics/frequency/exchange-rates.html'],CHF:['Swiss National Bank','https://www.snb.ch'],QAR:['Qatar Central Bank','https://www.qcb.gov.qa'],KWD:['Central Bank of Kuwait','https://www.cbk.gov.kw'],BHD:['Central Bank of Bahrain','https://www.cbb.gov.bh'],BDT:['Bangladesh Bank','https://www.bb.org.bd'],TRY:['Central Bank of Türkiye','https://www.tcmb.gov.tr'],MYR:['Bank Negara Malaysia','https://www.bnm.gov.my'],SGD:['Monetary Authority of Singapore','https://www.mas.gov.sg'],AFN:['Da Afghanistan Bank','https://dab.gov.af']};
+const PEG={AED:3.6725,SAR:3.75,QAR:3.64,BHD:.376};   /* official fixed rates per 1 USD set by the central banks */
+const SBPSET=['USD','EUR','GBP','AED','SAR','JPY','CNY','CAD','AUD','CHF','PKR'];
+let live=null,liveT=0,liveSrc='',custom={},autoUp=true,editing=null,rmsg='';
+try{const o=JSON.parse(localStorage.getItem('cur')||'{}');live=o.live||null;liveT=o.liveT||0;liveSrc=o.src||'';custom=o.custom||{};autoUp=o.auto!==false}catch(e){}
+const saveCur=()=>{try{localStorage.setItem('cur',JSON.stringify({live,liveT,src:liveSrc,custom,auto:autoUp}))}catch(e){}};
+const rate=k=>has(custom,k)?custom[k]:(has(PEG,k)?PEG[k]:(live&&has(live,k)?live[k]:SNAP[k]));
+/* ---- official central-bank rates (collected daily on GitHub, see scripts/fetch-official-rates.py) ---- */
+const RATES_URL='__RATES_URL__';
+let official=null;try{official=JSON.parse(localStorage.getItem('off')||'null')}catch(e){}
+const OLD=8*864e5,freshSrc=x=>x&&x.date&&(Date.now()-Date.parse(x.date))<OLD;
+function officialPair(a,b){const O=official&&official.sources;if(!O)return null;const inv=c=>a===c||b===c;
+ if(inv('PKR')&&freshSrc(O.SBP)){const m=O.SBP.pkrPer,pa=a==='PKR'?1:m[a],pb=b==='PKR'?1:m[b];if(pa&&pb)return{r:pa/pb,src:O.SBP}}
+ if(inv('EUR')&&freshSrc(O.ECB)){const m=O.ECB.per,ea=a==='EUR'?1:m[a],eb=b==='EUR'?1:m[b];if(ea&&eb)return{r:eb/ea,src:O.ECB}}
+ if(inv('CAD')&&freshSrc(O.BOC)){const m=O.BOC.cadPer,ca=a==='CAD'?1:m[a],cb=b==='CAD'?1:m[b];if(ca&&cb)return{r:ca/cb,src:O.BOC}}
+ return null}
+function pairRate(a,b){const fx=k=>k==='USD'||has(PEG,k);
+ if(has(custom,a)||has(custom,b))return{r:rate(b)/rate(a),src:{kind:'custom'}};
+ if(a!==b&&fx(a)&&fx(b))return{r:rate(b)/rate(a),src:{kind:'peg'}};
+ const o=officialPair(a,b);if(o)return{r:o.r,src:{kind:'official',name:o.src.name,url:o.src.url,date:o.src.date}};
+ return{r:rate(b)/rate(a),src:{kind:'market'}}}
+async function fetchOfficial(){if(!/^https?:/.test(RATES_URL))return false;
+ try{const r=await fetch(RATES_URL,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||!j.sources)throw 0;j.fetched=Date.now();official=j;try{localStorage.setItem('off',JSON.stringify(j))}catch(e){}
+  if(typeof conv==='function')conv();if(typeof srcNote==='function')srcNote();return true}catch(e){return false}}
+const dt=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const SRCURL={'Currency API':'https://github.com/fawazahmed0/exchange-api','ExchangeRate-API':'https://www.exchangerate-api.com'};
+function srcNote(){const el=$('#cnote');if(!el)return;el.replaceChildren();if($('#cat').value!=='Currency')return;
+ const f=$('#cf').value,t=$('#ct').value,T=x=>document.createTextNode(x),mk=(h,x)=>{const a=document.createElement('a');a.href=h;a.target='_blank';a.rel='noopener';a.textContent=x;return a};
+ const pr=pairRate(f,t),s0=pr.src,l1=document.createElement('div'),pk=f==='PKR'||t==='PKR';
+ const fd=d=>{const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})};
+ if(s0.kind==='official')l1.append(T('Official rate from '),mk(s0.url,s0.name),T(', dated '+fd(s0.date)+'.'));
+ else if(s0.kind==='peg')l1.append(T('Official fixed rate set by the central bank; it does not move with the market.'));
+ else if(s0.kind==='custom')l1.append(T('Your edited rate is being used. Use Reset in the rates list to go back.'));
+ else if(liveT)l1.append(T('No official feed for this pair yet, so market data is shown (updated '+dt(liveT)+'). Data: '),mk(SRCURL[liveSrc]||'https://www.exchangerate-api.com',liveSrc==='ExchangeRate-API'?'Rates By Exchange Rate API':'Currency API (fawazahmed0)'),T('.'));
+ else l1.append(T(pk&&[f,t].every(k=>SBPSET.indexOf(k)>=0)?'Offline estimate based on rates published by the State Bank of Pakistan ('+SNAPDATE+'). Connect to the internet for live rates.':'Offline built-in estimate, approximate ('+SNAPDATE+'). Connect to the internet for live rates.'));
+ el.append(l1);
+ if(s0.kind==='market'||s0.kind==='custom'){const l2=document.createElement('div');l2.append(T('Official central banks (for reference): '));
+  [f,t].filter((k,i,ar)=>ar.indexOf(k)===i).forEach((k,i)=>{if(i)l2.append(T(' · '));const x=AUTH[k];if(x)l2.append(mk(x[1],x[0]+' ('+k+')'));else l2.append(T(k))});el.append(l2)}
+ const pg=[f,t].filter((k,i,ar)=>ar.indexOf(k)===i&&has(PEG,k));
+ if(pg.length){const l3=document.createElement('div');l3.append(T(pg.map(k=>k+' is fixed at '+PEG[k]+' per US dollar by its central bank, so that rate does not move.').join(' ')));el.append(l3)}}
+const srcLabel=()=>liveT?'Live market rates, updated '+dt(liveT)+(liveSrc?' ('+liveSrc+')':''):'Offline estimate ('+SNAPDATE+'). Connect to the internet for live rates';
+const RSRC=[['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json','Currency API'],['https://latest.currency-api.pages.dev/v1/currencies/usd.json','Currency API'],['https://open.er-api.com/v6/latest/USD','ExchangeRate-API']];
+async function fetchLive(manual){
+ rmsg=manual?'Updating…':'';drawRates();
+ for(const [u,name] of RSRC){
+  try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+   const r=await fetch(u,{signal:c.signal,cache:'no-store'});clearTimeout(tm);const j=await r.json();
+   const src=j.usd||j.rates;if(!src||(j.result&&j.result!=='success'))throw 0;
+   const n={};Object.keys(SNAP).forEach(k=>{const v=src[k.toLowerCase()]!=null?src[k.toLowerCase()]:src[k];if(typeof v==='number'&&v>0)n[k]=v});if(!n.PKR&&!n.EUR)throw 0;n.USD=1;
+   live=Object.assign({},live||{},n);liveT=Date.now();liveSrc=name;saveCur();rmsg='';drawRates();conv();return true}catch(e){}}
+ rmsg=navigator.onLine===false?'You are offline. Using saved rates; you can edit any rate with the pencil.':'Could not reach the rates service from here (offline or blocked). Using saved rates; you can edit any rate with the pencil.';drawRates();return false}
+const U={
+ 'Currency':null,
+ 'Length':{m:1,km:1000,cm:.01,mm:.001,'µm':1e-6,nm:1e-9,mile:1609.344,yard:.9144,ft:.3048,inch:.0254,'nautical mile':1852},
+ 'Weight / Mass':{kg:1,g:.001,mg:1e-6,'µg':1e-9,tonne:1000,lb:.45359237,oz:.028349523,stone:6.35029318,carat:.0002,tola:.0116638},
+ 'Temperature':{'°C':1,'°F':[f=>(f-32)*5/9,c=>c*9/5+32],K:[k=>k-273.15,c=>c+273.15],'°R':[r=>(r-491.67)*5/9,c=>c*9/5+491.67]},
+ 'Area':{'m²':1,'km²':1e6,'cm²':1e-4,'ft²':.09290304,'yd²':.83612736,'in²':.00064516,acre:4046.8564,hectare:1e4,marla:25.2929,kanal:505.857},
+ 'Volume':{L:1,mL:.001,'m³':1000,'cm³':.001,'US gal':3.785411784,'UK gal':4.54609,quart:.946353,pint:.473176,cup:.2365882,'fl oz':.0295735,tbsp:.0147868,tsp:.00492892},
+ 'Speed':{'m/s':1,'km/h':.277778,mph:.44704,knot:.514444,'ft/s':.3048,Mach:340.29},
+ 'Time':{s:1,ms:.001,min:60,hour:3600,day:86400,week:604800,month:2629800,year:31557600},
+ 'Data':{bit:.125,B:1,KB:1024,MB:1048576,GB:1073741824,TB:1099511627776,PB:1125899906842624},
+ 'Pressure':{Pa:1,kPa:1000,bar:1e5,atm:101325,psi:6894.757,mmHg:133.322,torr:133.322},
+ 'Energy':{J:1,kJ:1000,cal:4.184,kcal:4184,Wh:3600,kWh:3.6e6,BTU:1055.056,eV:1.602e-19},
+ 'Power':{W:1,kW:1000,MW:1e6,hp:745.7,'BTU/h':.29307},
+ 'Angle':{deg:1,rad:180/Math.PI,grad:.9,turn:360,arcmin:1/60,arcsec:1/3600},
+ 'Fuel economy':{'km/L':1,'mpg (US)':.425144,'mpg (UK)':.354006,'L/100km':[x=>100/x,b=>100/b]},
+ 'Frequency':{Hz:1,kHz:1e3,MHz:1e6,GHz:1e9,rpm:1/60},
+ 'Force':{N:1,kN:1000,lbf:4.44822,kgf:9.80665,dyne:1e-5}
+};
+const CN={USD:'US Dollar',EUR:'Euro',GBP:'British Pound',PKR:'Pakistani Rupee',INR:'Indian Rupee',AED:'UAE Dirham',SAR:'Saudi Riyal',JPY:'Japanese Yen',CNY:'Chinese Yuan',CAD:'Canadian Dollar',AUD:'Australian Dollar',CHF:'Swiss Franc',AFN:'Afghan Afghani',QAR:'Qatari Riyal',KWD:'Kuwaiti Dinar',BHD:'Bahraini Dinar',TRY:'Turkish Lira',BDT:'Bangladeshi Taka',MYR:'Malaysian Ringgit',SGD:'Singapore Dollar'};
+$('#cat').innerHTML=Object.keys(U).map(k=>`<option>${k}</option>`).join('');
+function units(){const c=$('#cat').value;return c==='Currency'?Object.keys(SNAP):Object.keys(U[c])}
+function fillU(){const u=units(),cur=$('#cat').value==='Currency';for(const id of['#cf','#ct'])$(id).innerHTML=u.map(k=>`<option value="${k}">${cur?k+' — '+(CN[k]||''):k}</option>`).join('');
+ if(cur){$('#cf').value='USD';$('#ct').value='PKR'}else $('#ct').selectedIndex=Math.min(1,u.length-1);
+ $('#rates').style.display=cur?'block':'none';srcNote();conv()}
+function cvt(c,v,f,t){if(c==='Currency')return v*pairRate(f,t).r;const T=U[c],a=T[f],b=T[t],base=Array.isArray(a)?a[0](v):v*a;return Array.isArray(b)?b[1](base):base/b}
+const cfm=(c,x)=>c==='Currency'?String(Math.round(x*1e4)/1e4):String(parseFloat(x.toPrecision(10)));
+function conv(){const c=$('#cat').value,v=parseFloat($('#cv').value),f=$('#cf').value,t=$('#ct').value;if(isNaN(v)){$('#cr').value='';if(typeof srcNote==='function')srcNote();return}
+ $('#cr').value=cfm(c,cvt(c,v,f,t));if(typeof fillRateWidgets==='function')fillRateWidgets();if(typeof srcNote==='function')srcNote()}
+function convRev(){const c=$('#cat').value,r=parseFloat($('#cr').value),f=$('#cf').value,t=$('#ct').value;if(isNaN(r)){$('#cv').value='';return}$('#cv').value=cfm(c,cvt(c,r,t,f))}
+$('#cat').onchange=fillU;['#cv','#cf','#ct'].forEach(i=>$(i).oninput=conv);$('#cr').oninput=convRev;
+$('#ccopy').onclick=()=>copyText($('#cv').value+' '+$('#cf').value+' = '+$('#cr').value+' '+$('#ct').value,$('#ccopy'));
+$('#swap').onclick=()=>{const a=$('#cf').value;$('#cf').value=$('#ct').value;$('#ct').value=a;conv()};
+const SV=p=>'<svg class="i" viewBox="0 0 24 24">'+p+'</svg>';
+const IPEN=SV('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/>'),IOK=SV('<path d="M5 12l5 5L20 7"/>'),IX=SV('<path d="M6 6l12 12M18 6L6 18"/>'),IRS=SV('<path d="M4 4v6h6M4.5 15a8 8 0 1 0 2-8L4 10"/>');
+function drawRates(){
+ srcNote();
+ $('#rstat').textContent=(rmsg||srcLabel())+(Object.keys(custom).length?' • Your edits are kept until you reset them.':'');
+ $('#rhint').textContent='Reset brings back '+(liveT?'the rates from your last online update ('+dt(liveT)+').':'the built-in rates ('+SNAPDATE+').');$('#rauto').checked=autoUp;$('#rnow').style.display=autoUp?'none':'';const g=$('#rgrid');g.replaceChildren();
+ Object.keys(SNAP).forEach(k=>{const w=document.createElement('div');w.className='rr';
+  const b=document.createElement('b');b.textContent=k;const nm=document.createElement('span');nm.className='nm';nm.textContent=CN[k]||'';w.append(b,nm);
+  if(editing===k){const i=document.createElement('input');i.type='number';i.inputMode='decimal';i.value=rate(k);const ok=document.createElement('button'),no=document.createElement('button');ok.className=no.className='ib';ok.innerHTML=IOK;no.innerHTML=IX;ok.setAttribute('aria-label','Save');no.setAttribute('aria-label','Cancel');
+   ok.onclick=()=>{const n=parseFloat(i.value);if(n>0){custom[k]=n;saveCur()}editing=null;drawRates();conv();srcNote()};no.onclick=()=>{editing=null;drawRates()};w.append(i,ok,no);setTimeout(()=>i.focus(),0)}
+  else{if(has(custom,k)){const t=document.createElement('span');t.className='edtag';t.textContent='edited';w.append(t)}
+   const v=document.createElement('span');v.className='val';v.textContent=String(parseFloat(rate(k).toPrecision(7)));w.append(v);
+   if(k!=='USD'){const pb=document.createElement('button');pb.className='ib';pb.innerHTML=IPEN;pb.setAttribute('aria-label','Edit '+k+' rate');pb.onclick=()=>{editing=k;drawRates()};w.append(pb);
+    if(has(custom,k)){const rb=document.createElement('button');rb.className='ib';rb.innerHTML=IRS;rb.setAttribute('aria-label','Reset '+k);rb.onclick=()=>{delete custom[k];saveCur();drawRates();conv()};w.append(rb)}}}
+  g.append(w)})}
+$('#rauto').onchange=()=>{autoUp=$('#rauto').checked;saveCur();drawRates();if(autoUp)fetchLive(false)};
+$('#rnow').onclick=()=>{fetchLive(true);fetchOfficial()};
+$('#rreset').onclick=()=>{custom={};editing=null;saveCur();drawRates();conv()};
+const STALE=30*60*1000,refreshRates=()=>{if(!autoUp||navigator.onLine===false)return;if(Date.now()-liveT>STALE)fetchLive(false);if(!official||Date.now()-(official.fetched||0)>STALE)fetchOfficial()};
+addEventListener('online',()=>{if(autoUp)fetchLive(false)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRates()});
+setInterval(refreshRates,5*60*1000);
+drawRates();
+fillU();
+refreshRates();
+
+/* ================= tools ================= */
+const g=id=>parseFloat($('#'+id).value),tx=(id,s)=>$('#'+id).textContent=s;
+function on(ids,fn){ids.split(' ').forEach(i=>$('#'+i).addEventListener('input',fn));fn()}
+const iso=d=>d.toISOString().slice(0,10);
+$('#d1').value=$('#d2').value=$('#a1').value=iso(new Date());
+function ymd(a,b){let y=b.getFullYear()-a.getFullYear(),m=b.getMonth()-a.getMonth(),d=b.getDate()-a.getDate();if(d<0){m--;d+=new Date(b.getFullYear(),b.getMonth(),0).getDate()}if(m<0){y--;m+=12}return`${y} years, ${m} months, ${d} days`}
+on('d1 d2',()=>{let a=new Date($('#d1').value),b=new Date($('#d2').value);if(isNaN(a)||isNaN(b))return tx('dr','');const n=Math.round((b-a)/864e5);if(b<a)[a,b]=[b,a];tx('dr',`${Math.abs(n)} days\n${(Math.abs(n)/7).toFixed(2)} weeks\n${ymd(a,b)}`)});
+on('a1 a2',()=>{const a=new Date($('#a1').value),n=g('a2');if(isNaN(a)||isNaN(n))return tx('ar','');const d=new Date(a.getTime()+n*864e5);tx('ar',d.toDateString())});
+on('ag',()=>{const a=new Date($('#ag').value);if(isNaN(a))return tx('agr','Pick a birth date');const t=new Date();tx('agr',`${ymd(a,t)}\n${Math.floor((t-a)/864e5)} days lived`)});
+on('pa pb',()=>{const a=g('pa'),b=g('pb');if(isNaN(a)||isNaN(b))return tx('pr','');tx('pr',`${fmt(a)}% of ${fmt(b)} = ${fmt(a*b/100)}\n${fmt(a)} is ${fmt(a/b*100)}% of ${fmt(b)}\nChange from ${fmt(a)} to ${fmt(b)} = ${fmt((b-a)/a*100)}%`)});
+on('xp xd xt',()=>{const p=g('xp'),d=g('xd')||0,t=g('xt')||0;if(isNaN(p))return tx('xr','');const s=p*(1-d/100),f=s*(1+t/100);tx('xr',`After discount: ${fmt(s)} (saved ${fmt(p-s)})\nTax: ${fmt(s*t/100)}\nFinal price: ${fmt(f)}`)});
+on('lp lr ly',()=>{const P=g('lp'),r=g('lr')/1200,n=g('ly')*12;if(!(P>0)||!(n>0)||isNaN(r))return tx('lres','');const m=r?P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P/n;tx('lres',`Monthly EMI: ${m.toFixed(2)}\nTotal payment: ${(m*n).toFixed(2)}\nTotal interest: ${(m*n-P).toFixed(2)}`)});
+on('bh bw',()=>{const h=g('bh')/100,w=g('bw');if(!(h>0)||!(w>0))return tx('bres','');const b=w/h/h;tx('bres',`BMI ${b.toFixed(1)} — ${b<18.5?'Underweight':b<25?'Normal':b<30?'Overweight':'Obese'}\nHealthy weight range: ${(18.5*h*h).toFixed(1)}–${(24.9*h*h).toFixed(1)} kg`)});
+on('tb tp tn',()=>{const b=g('tb'),t=g('tp')||0,n=g('tn')||1;if(isNaN(b))return tx('tres','');const T=b*t/100;tx('tres',`Tip: ${T.toFixed(2)}\nTotal: ${(b+T).toFixed(2)}\nPer person: ${((b+T)/n).toFixed(2)}`)});
+
+/* ================= offline solver ================= */
+function stats(n,k){const s=n.reduce((a,b)=>a+b,0),p=n.reduce((a,b)=>a*b,1),mn=Math.min(...n),mx=Math.max(...n);
+ const a={sum:s,total:s,average:s/n.length,mean:s/n.length,product:p,minimum:mn,min:mn,maximum:mx,max:mx}[k];
+ return{answer:k==='all'?'Sum = '+fmt(s):fmt(a),steps:[`Numbers: ${n.map(fmt).join(', ')} (count ${n.length})`,`Sum = ${fmt(s)}`,`Average = ${fmt(s/n.length)}`,`Product = ${fmt(p)}`,`Min = ${fmt(mn)}, Max = ${fmt(mx)}`]}}
+function solveEq(s,v){
+ const [L,R]=s.split('=');if(!R||!R.trim())throw'Missing right-hand side';
+ const f=x=>run(L,null,{[v]:x}).v-run(R,null,{[v]:x}).v;
+ let poly=false,a,b,c;
+ try{c=f(0);const p=f(1),q=f(-1);a=(p+q)/2-c;b=(p-q)/2;poly=[2,3,-3,5].every(x=>{const y=f(x);return Math.abs(y-(a*x*x+b*x+c))<1e-7*Math.max(1,Math.abs(y))})}catch(e){}
+ if(poly){
+  if(Math.abs(a)<1e-9){
+   if(Math.abs(b)<1e-9)return{answer:Math.abs(c)<1e-9?'True for every value':'No solution',steps:[]};
+   const r=-c/b;return{answer:`${v} = ${fmt(r)}`,steps:[`Move everything to one side: ${fmt(b)}${v} ${c<0?'−':'+'} ${fmt(Math.abs(c))} = 0`,`${fmt(b)}${v} = ${fmt(-c)}`,`${v} = ${fmt(-c)} ÷ ${fmt(b)} = ${fmt(r)}`]}}
+  const D=b*b-4*a*c,st=[`Standard form: ${fmt(a)}${v}² ${b<0?'−':'+'} ${fmt(Math.abs(b))}${v} ${c<0?'−':'+'} ${fmt(Math.abs(c))} = 0`,`Discriminant D = b² − 4ac = ${fmt(D)}`];
+  if(D>=0){const r1=(-b+Math.sqrt(D))/(2*a),r2=(-b-Math.sqrt(D))/(2*a);st.push(`${v} = (−b ± √D) ÷ 2a`,`${v}₁ = ${fmt(r1)}`,`${v}₂ = ${fmt(r2)}`);
+   return{answer:D===0?`${v} = ${fmt(r1)}`:`${v} = ${fmt(r1)} or ${fmt(r2)}`,steps:st}}
+  const re=-b/(2*a),im=Math.sqrt(-D)/(2*Math.abs(a));st.push('D < 0, so there are no real roots; the roots are complex.');
+  return{answer:`${v} = ${fmt(re)} ± ${fmt(im)}i`,steps:st}}
+ const roots=[];let py=null,px=null;
+ for(let x=-1000;x<=1000;x+=.25){let y;try{y=f(x)}catch(e){py=null;continue}if(!isFinite(y)){py=null;continue}
+  if(y===0)roots.push(x);else if(py!==null&&py*y<0){let lo=px,hi=x,fl=py;for(let k=0;k<70;k++){const m=(lo+hi)/2,fm=f(m);if(fl*fm<=0)hi=m;else{lo=m;fl=fm}}roots.push((lo+hi)/2)}
+  py=y;px=x}
+ const u=roots.filter((r,i)=>roots.findIndex(q=>Math.abs(q-r)<1e-5)===i).slice(0,6);
+ if(!u.length)return{answer:'No real solution found in −1000…1000',steps:[]};
+ return{answer:u.map(r=>`${v} ≈ ${fmt(r)}`).join(', '),steps:['Solved numerically (not a simple polynomial).']}}
+function solveSys(parts){
+ const q=parts.map(p=>{const [L,R]=p.split('=');const f=(x,y)=>run(L,null,{x,y}).v-run(R,null,{x,y}).v,c=f(0,0),a=f(1,0)-c,b=f(0,1)-c;
+  if(Math.abs(f(2,3)-(2*a+3*b+c))>1e-7*Math.max(1,Math.abs(c)))throw'Only linear equations in x and y are supported';return{a,b,k:-c}});
+ const [p,r]=q,D=p.a*r.b-r.a*p.b;if(Math.abs(D)<1e-12)throw'No unique solution (the lines are parallel or the same)';
+ const x=(p.k*r.b-r.k*p.b)/D,y=(p.a*r.k-r.a*p.k)/D,t=e=>`${fmt(e.a)}x ${e.b<0?'−':'+'} ${fmt(Math.abs(e.b))}y = ${fmt(e.k)}`;
+ return{answer:`x = ${fmt(x)}, y = ${fmt(y)}`,steps:[`Eq 1: ${t(p)}`,`Eq 2: ${t(r)}`,`Determinant D = ${fmt(D)}`,`x = (${fmt(p.k)}·${fmt(r.b)} − ${fmt(r.k)}·${fmt(p.b)}) ÷ D = ${fmt(x)}`,`y = (${fmt(p.a)}·${fmt(r.k)} − ${fmt(r.a)}·${fmt(p.k)}) ÷ D = ${fmt(y)}`]}}
+function solveLine(raw){
+ let s=raw.toLowerCase().replace(/\?/g,'').replace(/\s+/g,' ').trim(),m;const N='(-?\\d*\\.?\\d+)';
+ if(m=s.match(new RegExp(N+'\\s*(?:%|percent)\\s*of\\s*'+N))){const a=+m[1],b=+m[2],r=a*b/100;return{answer:fmt(r),steps:[`${fmt(a)}% = ${fmt(a)} ÷ 100`,`${fmt(a)} ÷ 100 × ${fmt(b)} = ${fmt(r)}`]}}
+ if(m=s.match(/\b(sum|total|average|mean|product|minimum|maximum|min|max)\b(?: of)?\s+(.+)$/)){const n=(m[2].match(/-?\d*\.?\d+/g)||[]).map(Number);if(n.length>1)return stats(n,m[1])}
+ if(/^-?\d*\.?\d+([\s,]+-?\d*\.?\d+)+$/.test(s))return stats(s.match(/-?\d*\.?\d+/g).map(Number),'all');
+ s=s.replace(/^(?:what is|what's|calculate|compute|find|solve|evaluate|simplify|the value of|value of)\s+/,'')
+  .replace(/square root of\s*(\d*\.?\d+)/g,'sqrt($1)').replace(/cube root of\s*(\d*\.?\d+)/g,'cbrt($1)')
+  .replace(/(\d*\.?\d+)\s*squared/g,'$1^2').replace(/(\d*\.?\d+)\s*cubed/g,'$1^3')
+  .replace(/to the power of|raised to the power of|raised to/g,'^').replace(/multiplied by|\btimes\b/g,'*').replace(/divided by/g,'/').replace(/\bplus\b/g,'+').replace(/\bminus\b/g,'-')
+  .replace(/\s*=\s*$/,'').trim();
+ if(!s)throw'Nothing to solve';
+ s=s.replace(/(?<=\d)\s*x\s*(?=\d)/g,'*');
+ if(s.includes('=')){
+  const pp=s.split(/[;,]|\band\b/).map(x=>x.trim()).filter(Boolean);if(pp.length===2&&pp.every(x=>x.includes('=')))return solveSys(pp);
+  const vs=[...new Set((s.match(/[a-z]+/g)||[]).filter(t=>!has(F,t)&&t!=='pi'&&t!=='e'))];
+  if(vs.length===1&&vs[0].length===1)return solveEq(s,vs[0]);
+  if(vs.length===0){const P=s.split('=').map(x=>x.trim());if(P.some(x=>!x))throw'Incomplete equation';
+   const tL=[],tR=[],v=P.map((p,i)=>run(p,i===0?tL:i===1?tR:[]).v),close=(a,b)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
+   const plain=x=>/^[-+]?\d*\.?\d+$/.test(x);
+   if(v.every(x=>close(x,v[0])))return{answer:'True ✓',steps:[...tL,`Left side = ${fmt(v[0])}`,`Right side = ${fmt(v[v.length-1])}`,'Both sides are equal.']};
+   if(P.length===2&&plain(P[1]))return{answer:`False ✗ — correct answer: ${fmt(v[0])}`,bad:true,steps:[...tL,`Given answer: ${fmt(v[1])}`,`Correct answer: ${fmt(v[0])}`]};
+   if(P.length===2&&plain(P[0]))return{answer:`False ✗ — correct answer: ${fmt(v[1])}`,bad:true,steps:[...tR,`Given answer: ${fmt(v[0])}`,`Correct answer: ${fmt(v[1])}`]};
+   return{answer:'False ✗',bad:true,steps:[...tL,`Left side = ${fmt(v[0])}`,`Right side = ${fmt(v[v.length-1])}`,'The two sides are not equal.']}}
+  throw'Only one unknown letter (or x and y for two equations) is supported'}
+ s=s.replace(/(?<=[\d)])\s*x\s*(?=[\d(])/g,'*');
+ const r=run(s);return{answer:fmt(r.v),steps:r.tr.length?r.tr:null,expr:s};
+}
+function copyText(t,btn){
+ const done=()=>{if(!btn)return;const o=btn.dataset.o||btn.textContent;btn.dataset.o=o;btn.textContent='Copied ✓';btn.classList.add('ok');setTimeout(()=>{btn.textContent=o;btn.classList.remove('ok')},1400)};
+ const fb=()=>{const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0;top:0;left:0';root.body.append(x);x.focus();x.select();try{root.execCommand('copy');done()}catch(e){}x.remove()};
+ try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
+function fullText(inp,r){return 'Question: '+inp+'\nAnswer: '+r.answer+((r.steps&&r.steps.length)?'\nSteps:\n'+r.steps.map((x,i)=>(i+1)+'. '+x).join('\n'):'')}
+function card(inp,r){const c=document.createElement('div');c.className='card';
+ const a=document.createElement('div');a.className='mono';a.textContent=inp;
+ const b=document.createElement('div');b.className='big'+(r.bad?' bad':'');b.textContent=r.answer;c.append(a,b);
+ if(r.steps&&r.steps.length){const ol=document.createElement('ol');r.steps.forEach(x=>{const li=document.createElement('li');li.textContent=x;ol.append(li)});c.append(ol)}
+ if(r.expr){const t=document.createElement('button');t.className='btn alt';t.textContent='Open in calculator';t.onclick=()=>{setExpr(r.expr.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−'));$$('.tabs button')[0].click()};c.append(t)}
+ const cp=document.createElement('button');cp.className='cpy';cp.textContent='Copy solution';cp.onclick=()=>copyText(fullText(inp,r),cp);c.append(cp);
+ $('#out').append(c)}
+function solveText(text){
+ $('#out').replaceChildren();const L=text.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!L.length){$('#st').textContent='Type or scan a question first.';return}
+ const res=[];
+ L.forEach(l=>{let r;try{r=solveLine(l)}catch(e){r={answer:'Could not solve',steps:[String(e&&e.message||e),'Offline mode covers arithmetic, equations and simple worded math. Simplify, factor, calculus and long word problems need Smart AI mode, or fix any misread characters above.']}}card(l,r);res.push(fullText(l,r))});
+ if(res.length>1){const b=document.createElement('button');b.className='btn';b.textContent='Copy all '+res.length+' solutions';b.onclick=()=>copyText(res.map((t,i)=>'#'+(i+1)+'\n'+t).join('\n\n'),b);$('#out').append(b)}}
+$('#solve').onclick=()=>solveText($('#ta').value);
+$('#dcopy').onclick=()=>{let r=$('#rs').textContent;copyText(expr?(expr+' = '+r):r,$('#dcopy'))};
+
+/* ================= offline OCR (template matching, no network) ================= */
+const GW=8,GH=12,GN=96,CHARS='0123456789+-=()/.x×÷%!√?y^';let TPL=null;
+function fvec(on,W,x0,y0,x1,y1){const w=x1-x0+1,h=y1-y0+1,v=new Float32Array(GN),n=new Float32Array(GN);
+ for(let y=y0;y<=y1;y++){const gy=Math.min(GH-1,((y-y0)*GH/h)|0);for(let x=x0;x<=x1;x++){const gx=Math.min(GW-1,((x-x0)*GW/w)|0),k=gy*GW+gx;n[k]++;if(on(y*W+x))v[k]++}}
+ for(let k=0;k<GN;k++)v[k]=n[k]?v[k]/n[k]:0;return v}
+function buildTpl(){
+ TPL=[];const fonts=['Arial, Helvetica, sans-serif','bold Arial, Helvetica, sans-serif','Georgia, serif','"Courier New", monospace','Verdana, sans-serif','"Times New Roman", serif','"DejaVu Sans", Roboto, sans-serif'];
+ for(const fo of fonts){
+  const gl=ch=>{const c=document.createElement('canvas');c.width=c.height=170;const t=c.getContext('2d',{willReadFrequently:true});t.fillStyle='#fff';t.fillRect(0,0,170,170);t.fillStyle='#000';t.font=(/^bold/.test(fo)?'':'')+'90px '+fo.replace(/^bold /,'');if(/^bold/.test(fo))t.font='bold 90px '+fo.replace(/^bold /,'');t.textBaseline='alphabetic';t.fillText(ch,30,120);
+   const d=t.getImageData(0,0,170,170).data,B=new Uint8Array(170*170);let x0=170,y0=170,x1=0,y1=0;
+   for(let p=0;p<B.length;p++)if(d[4*p]<140){B[p]=1;const x=p%170,y=(p/170)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+   return x1<x0?null:{B,x0,y0,x1,y1}};
+  const z=gl('0');if(!z)continue;const Hr=z.y1-z.y0+1,cy0=(z.y0+z.y1)/2;
+  for(const ch of CHARS){const o=gl(ch);if(!o)continue;const w=o.x1-o.x0+1,h=o.y1-o.y0+1;
+   TPL.push({ch:ch==='×'?'×':ch,v:fvec(p=>o.B[p],170,o.x0,o.y0,o.x1,o.y1),asp:w/h,ratio:h/Hr,off:((o.y0+o.y1)/2-cy0)/Hr})}}
+}
+function dist(a,b,shapeOnly){let s=0;for(let i=0;i<GN;i++){const d=a.v[i]-b.v[i];s+=d*d}s=s/GN*4;const l=Math.log(a.asp/b.asp);s+=l*l*.6;if(!shapeOnly)s+=(a.ratio-b.ratio)**2*1.2+(a.off-b.off)**2*2.5;return s}
+function ocrOne(img){
+ if(!TPL)buildTpl();
+ const M=1400,sc=Math.min(1,M/Math.max(img.width,img.height)),W=Math.round(img.width*sc),Hh=Math.round(img.height*sc),N=W*Hh;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,W,Hh);
+ const d=cx.getImageData(0,0,W,Hh).data,gr=new Float32Array(N);let sum=0;
+ for(let i=0;i<N;i++){gr[i]=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];sum+=gr[i]}
+ if(sum/N<100)for(let i=0;i<N;i++)gr[i]=255-gr[i];
+ const I=new Float64Array((W+1)*(Hh+1));
+ for(let y=0;y<Hh;y++){let r=0;for(let x=0;x<W;x++){r+=gr[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+r}}
+ const hw=Math.max(8,Math.round(Math.min(W,Hh)/12)),B=new Uint8Array(N);
+ for(let y=0;y<Hh;y++){const y0=Math.max(0,y-hw),y1=Math.min(Hh,y+hw+1);for(let x=0;x<W;x++){const x0=Math.max(0,x-hw),x1=Math.min(W,x+hw+1),a=(x1-x0)*(y1-y0),s=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];B[y*W+x]=gr[y*W+x]<.85*s/a-4?1:0}}
+ const Lb=new Int32Array(N),st=new Int32Array(N);let comps=[];
+ for(let p=0;p<N;p++){if(!B[p]||Lb[p])continue;const id=comps.length+1;let sp=0,a=0,x0=W,y0=Hh,x1=0,y1=0;st[sp++]=p;Lb[p]=id;
+  while(sp){const q=st[--sp],qx=q%W,qy=(q-qx)/W;a++;if(qx<x0)x0=qx;if(qx>x1)x1=qx;if(qy<y0)y0=qy;if(qy>y1)y1=qy;
+   for(let dy=-1;dy<=1;dy++){const ny=qy+dy;if(ny<0||ny>=Hh)continue;for(let dx=-1;dx<=1;dx++){const nx2=qx+dx;if(nx2<0||nx2>=W)continue;const r=ny*W+nx2;if(B[r]&&!Lb[r]){Lb[r]=id;st[sp++]=r}}}}
+  comps.push({id,x0,y0,x1,y1,area:a,w:x1-x0+1,h:y1-y0+1})}
+ comps=comps.filter(c=>c.area>=10);if(!comps.length)return{text:'',score:9,n:0};
+ const hs=comps.filter(c=>c.area>=30).map(c=>c.h).sort((a,b)=>a-b);if(!hs.length)return{text:'',score:9,n:0};
+ const H=hs[Math.floor(hs.length*.7)];
+ comps=comps.filter(c=>c.h<H*3.5&&c.w<W*.8&&c.area>=H*H*.004).slice(0,700);if(!comps.length)return{text:'',score:9,n:0};
+ const par=comps.map((_,i)=>i),fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
+ for(let i=0;i<comps.length;i++)for(let j=0;j<comps.length;j++){if(i===j)continue;const a=comps[i],b=comps[j];if(a.h>=.5*H)continue;
+  const ov=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)+1,mw=Math.min(a.w,b.w),gap=Math.max(a.y0,b.y0)-Math.min(a.y1,b.y1);
+  if(ov>=.5*mw&&gap<.5*H&&b.h<1.6*H)par[fd(i)]=fd(j)}
+ const grp={};comps.forEach((c,i)=>{const k=fd(i);(grp[k]=grp[k]||{ids:new Set(),x0:1e9,y0:1e9,x1:0,y1:0}),G=grp[k];G.ids.add(c.id);G.x0=Math.min(G.x0,c.x0);G.y0=Math.min(G.y0,c.y0);G.x1=Math.max(G.x1,c.x1);G.y1=Math.max(G.y1,c.y1)});
+ var G;const gl=Object.values(grp).map(g=>({...g,w:g.x1-g.x0+1,h:g.y1-g.y0+1,cy:(g.y0+g.y1)/2,cx:(g.x0+g.x1)/2}));
+ gl.sort((a,b)=>a.cy-b.cy);const lines=[];
+ for(const g of gl){const L=lines.find(l=>Math.abs(l.cy-g.cy)<.6*H);if(L){L.g.push(g);L.cy=L.g.reduce((s,x)=>s+x.cy,0)/L.g.length}else lines.push({cy:g.cy,g:[g]})}
+ lines.sort((a,b)=>a.cy-b.cy);const out=[];let sumD=0,cnt=0,unk=0;
+ for(const L of lines){
+  L.g.sort((a,b)=>a.cx-b.cx);
+  const tall=L.g.filter(g=>g.h>=.7*H),ref=tall.length?tall:L.g;
+  const Hl=ref.map(g=>g.h).sort((a,b)=>a-b)[ref.length>>1],bot=ref.map(g=>g.y1).sort((a,b)=>a-b)[ref.length>>1],cyR=bot-Hl/2;
+  let s='',sup=false,prev=null;
+  for(const g of L.g){
+   if(prev){const gap=g.x0-prev.x1;if(gap>2.4*Hl){if(sup){s+=')';sup=false}s+='\n'}else if(gap>.85*Hl){if(sup){s+=')';sup=false}s+=' '}}prev=g;
+   const f={v:fvec(p=>g.ids.has(Lb[p]),W,g.x0,g.y0,g.x1,g.y1),asp:g.w/g.h,ratio:g.h/Hl,off:(g.cy-cyR)/Hl};
+   const sc2=f.ratio<.85&&f.off<-.2;let best=1e9,bc='?';
+   for(const t of TPL){if(sc2&&!/[\d^\-+.]/.test(t.ch))continue;const e=dist(f,t,sc2);if(e<best){best=e;bc=t.ch}}
+   if(best>2.2)bc='□';sumD+=Math.min(best,3);cnt++;if(best>2.2)unk++;
+   if(sc2&&/\d/.test(bc)){if(!sup){s+='^(';sup=true}s+=bc}else{if(sup){s+=')';sup=false}s+=bc}
+  }
+  if(sup)s+=')';s.split('\n').forEach(t=>{t=t.replace(/□/g,'').replace(/ +/g,' ').trim();if(t)out.push(t)})}
+
+ return{text:out.filter(Boolean).join('\n'),score:cnt?sumD/cnt+3*unk/cnt:9,n:cnt};
+}
+/* If the text is sideways or upside down (photo turned), try the other directions and keep the best reading. */
+function rotImg(img,deg){const w=img.width,h=img.height,c=document.createElement('canvas'),sw=deg%180?h:w,sh=deg%180?w:h;c.width=sw;c.height=sh;const x=c.getContext('2d');x.translate(sw/2,sh/2);x.rotate(deg*Math.PI/180);x.drawImage(img,-w/2,-h/2);return c}
+function ocr(img){let best=ocrOne(img);best.deg=0;
+ if(!(best.n>=3&&best.score<0.45)){for(const d of [90,270,180]){const r=ocrOne(rotImg(img,d));r.deg=d;if((r.n>=3&&best.n<3)||(r.n>=3&&r.score<best.score-.15))best=r}}
+ return best}
+
+/* ================= scan flow ================= */
+let sampleApi=null;
+try{if(window.claude&&claude.use)claude.use('sample').then(s=>{if(s){sampleApi=s;$('#smartRow').style.display='flex'}}).catch(()=>{})}catch(e){}
+$('#fc').onchange=$('#fg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)scan(f)};
+function loadImg(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>ok({i,u});i.onerror=no;i.src=u})}
+async function scan(file){
+ const st=$('#st');$('#out').replaceChildren();let im;
+ try{im=await loadImg(file)}catch(e){st.textContent='Could not open that image.';return}
+ $('#pv').src=im.u;$('#pv').style.display='block';$('#dtxt').style.display='none';
+ if($('#smart').checked&&sampleApi)return smartScan(im.i);
+ st.textContent='⏳ Reading image on your device…';
+ setTimeout(()=>{let t='',dg=0;try{const r=ocr(im.i);t=r.text;dg=r.deg||0}catch(e){console.error(e)}
+  if(!t){st.textContent='No math found. Try a closer, well-lit, high-contrast photo, or type the question below.';return}
+  $('#ta').value=t;st.textContent=(dg?'↻ The photo was turned '+dg+'° to read it. ':'')+'✅ Detected. Check the text below, fix any mistakes, then press Solve.';solveText(t)},60);
+}
+async function smartScan(img){
+ const st=$('#st');st.textContent='⏳ Smart AI is reading and solving…';
+ try{
+  const c=document.createElement('canvas'),s=Math.min(1,1400/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
+  const out=await sampleApi(`You are a precise math solver inside a calculator app. Read the image (printed or handwritten). Solve everything completely. Reply with ONLY JSON, no fences: {"detected":"text you read","answer":"final answer","steps":["step 1","step 2"]}`,{images:[blob],modelTier:'complex',cache:false});
+  const j=JSON.parse(out.text.replace(/```json|```/g,'').trim().replace(/^[^{]*/,'').replace(/[^}]*$/,''));
+  $('#ta').value=j.detected||'';$('#out').replaceChildren();card(j.detected||'',{answer:String(j.answer||''),steps:(j.steps||[]).map(String)});st.textContent='✅ Solved with Smart AI';
+ }catch(e){st.textContent='Smart AI failed. Turn it off to use offline mode.'}
+}
+show();
+</script>
+</body>
+</html>
