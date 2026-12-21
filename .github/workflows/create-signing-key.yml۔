@@ -1,0 +1,50 @@
+name: Create Android signing key (run once)
+
+# Creates the key that signs your Android app and stores it safely in GitHub Secrets.
+# Needs two repository secrets first (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_PASSWORD : a strong password YOU choose and write down (letters + numbers, no spaces or quotes)
+#   GH_PAT                    : a fine-grained personal access token for THIS repository with "Secrets: Read and write"
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-key:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop if a key already exists
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" ] || [ -z "${{ secrets.GH_PAT }}" ]; then
+            echo "::error::Add the secrets ANDROID_KEYSTORE_PASSWORD and GH_PAT first (see README)."; exit 1
+          fi
+          if gh secret list --repo "$GITHUB_REPOSITORY" | grep -q '^ANDROID_KEYSTORE_BASE64'; then
+            echo "::error::A signing key already exists. Creating a new one would stop your users from updating the app."; exit 1
+          fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Generate keystore
+        env:
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keytool -genkeypair -v -keystore release.keystore -storetype PKCS12 -alias procalc \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Pro Calculator, O=LifeSync, C=PK"
+      - name: Save the key into GitHub Secrets
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          base64 -w0 release.keystore > ks.b64
+          gh secret set ANDROID_KEYSTORE_BASE64 --repo "$GITHUB_REPOSITORY" < ks.b64
+          gh secret set ANDROID_KEY_ALIAS --repo "$GITHUB_REPOSITORY" --body "procalc"
+          gh secret set ANDROID_KEY_PASSWORD --repo "$GITHUB_REPOSITORY" --body "$PASS"
+      - name: Backup copy (download it and keep it safe!)
+        uses: actions/upload-artifact@v4
+        with:
+          name: keystore-backup-KEEP-SAFE
+          path: release.keystore
+          retention-days: 90
