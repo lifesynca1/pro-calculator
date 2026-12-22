@@ -35,12 +35,14 @@ async function togglePin(){
  if(window.procalc&&procalc.toggleTop){const on=await procalc.toggleTop();$('#bpin').classList.toggle('on',on);toast(on?'Always on top: ON — the calculator stays above other apps':'Always on top: OFF');return}
  if(pipWin){unpin();return}
  let w=null;
- try{if(window.documentPictureInPicture)w=await documentPictureInPicture.requestWindow({width:390,height:740})}catch(e){}
+ try{if(window.documentPictureInPicture)w=await documentPictureInPicture.requestWindow({width:360,height:600})}catch(e){}
  if(!w){try{w=window.open('','proCalcWin','popup=yes,width=400,height=760')}catch(e){}}
  if(!w||!w.document||!w.document.body){toast('This browser blocked the floating window. On desktop use Chrome or Edge; on a phone use the system split-screen or floating-window option.');return}
  const d=w.document;d.title='Pro Calculator';
  const mv=d.createElement('meta');mv.name='viewport';mv.content='width=device-width, initial-scale=1';d.head.append(mv);
  document.querySelectorAll('style').forEach(x=>d.head.append(x.cloneNode(true)));
+ document.querySelectorAll('link[rel="stylesheet"]').forEach(l=>{const c=d.createElement('link');c.rel='stylesheet';c.href=l.href;d.head.append(c)});
+ [...document.documentElement.attributes].forEach(a=>d.documentElement.setAttribute(a.name,a.value));
  pipKids=[...document.body.children].filter(n=>n.tagName!=='SCRIPT'&&!n.classList.contains('seo'));
  ph=document.createElement('div');ph.className='card';ph.style.margin='16px';
  const p1=document.createElement('div');p1.textContent='The calculator is open in a separate small window. Place it beside any other app.';p1.className='mut';

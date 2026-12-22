@@ -273,3 +273,4 @@ body[data-tool="bmi"] #p-tools .card[data-k="bmi"]{display:block}
 body[data-tool="tip"] #p-tools .card[data-k="tip"]{display:block}
 .rate-box{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 18px;margin:16px 0;box-shadow:var(--sh)}.rate-line{font-size:22px;font-weight:700;color:var(--tx);margin-bottom:10px}
 table.rtab,table.ctab{width:100%;border-collapse:collapse;font-size:15px}table.rtab td,table.rtab th,table.ctab td,table.ctab th{padding:9px 10px;border-top:1px solid var(--bd);text-align:left;color:var(--mut)}table.rtab th,table.ctab th{color:var(--tx);border-top:0}.formula{background:var(--op);color:var(--opt);border-radius:14px;padding:12px 16px;font-weight:600;margin:14px 0}
+.btn{text-align:center}a.btn{display:flex;align-items:center;justify-content:center;cursor:pointer}
