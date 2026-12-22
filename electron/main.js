@@ -22,11 +22,21 @@ function createWindow() {
   });
 }
 
-// "Always on top" (the Pin button in the app)
+// "Pin": always on top AND a small compact window; unpin restores the old size.
+const COMPACT = { width: 360, height: 600 };
+let savedBounds = null;
 ipcMain.handle('toggleTop', (e) => {
   const w = BrowserWindow.fromWebContents(e.sender);
   const on = !w.isAlwaysOnTop();
-  w.setAlwaysOnTop(on, 'floating');
+  if (on) {
+    if (w.isMaximized()) w.unmaximize();
+    savedBounds = w.getBounds();
+    w.setAlwaysOnTop(true, 'floating');
+    w.setSize(COMPACT.width, COMPACT.height, true);
+  } else {
+    w.setAlwaysOnTop(false);
+    if (savedBounds) { w.setBounds(savedBounds, true); savedBounds = null; }
+  }
   return on;
 });
 
