@@ -11,6 +11,13 @@ if (!m.includes('android.permission.CAMERA')) {
   console.log('Added CAMERA permission');
 }
 
+
+if (!m.includes('android:resizeableActivity')) {
+  m = m.replace('<activity', '<activity android:resizeableActivity="true"');
+  fs.writeFileSync(manifestPath, m);
+  console.log('Enabled multi-window (split-screen)');
+}
+
 const gradlePath = 'android/app/build.gradle';
 let g = fs.readFileSync(gradlePath, 'utf8');
 const code = parseInt(process.env.GITHUB_RUN_NUMBER || '1', 10);
